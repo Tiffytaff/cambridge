@@ -15,7 +15,7 @@ services:
       # address of this host as the cameras see it: FTP passive mode and the log
       CAMBRIDGE_HOST_ADDRESS: ${CAMBRIDGE_HOST_ADDRESS:?set CAMBRIDGE_HOST_ADDRESS in .env}
       # passwords: the names used as password_env in cambridge.toml
-      REOLINK_CAM_PWD: ${REOLINK_CAM_PWD:?set REOLINK_CAM_PWD in .env or in the system}
+      REOLINK_CAM_PWD: ${REOLINK_CAM_PWD:-}   # only for stream cameras; cambridge checks it
       CAM_FTP_PWD: ${CAM_FTP_PWD:-}           # only with [ftp] user / password_env
     volumes:
       - ./config:/config:ro         # cambridge.toml from the system
