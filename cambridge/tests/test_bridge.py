@@ -32,7 +32,7 @@ rtsp_listen = "0.0.0.0"
 keep_days = 0
 [ftp]
 port = {FTP_PORT}
-passive_ports = "50120-50130"
+passive_ports = "30120-30130"
 upload_dir = "up"
 [black]
 noise = 0
