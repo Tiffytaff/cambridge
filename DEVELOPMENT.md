@@ -22,7 +22,7 @@ For users: installation is in [win/README.md](win/README.md) and
 and MediaMTX (about 20 s): an FTP upload with login and a stream clip with a simulated hub.
 ffmpeg and MediaMTX are looked for in `win\ffmpeg`, `win\mediamtx` or the search path, or
 given with `CAMBRIDGE_FFMPEG` and `CAMBRIDGE_MEDIAMTX`; if they are missing, `test_bridge.py`
-is skipped. The tests use the ports 8591, 2191, 8599 and 50120-50130.
+is skipped. The tests use the ports 8591, 2191, 8599 and 30120-30130.
 
 ## Release
 

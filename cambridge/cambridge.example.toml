@@ -22,7 +22,7 @@ mediamtx_exe = "mediamtx/mediamtx.exe"   # started unless already running; just 
 
 [ftp]                          # the FTP server (runs only if a camera has upload_type = "ftp")
 port = 2121
-passive_ports = "50000-50010"
+passive_ports = "30000-30010"
 upload_dir = "ftp_upload"
 # Login: default user = "anonymous" (no password). For cameras that do not upload anonymously:
 # another user with password_env (NAME of an environment variable, the password is never here).

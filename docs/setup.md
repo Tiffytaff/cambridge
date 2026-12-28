@@ -88,8 +88,12 @@ Docker: `docker compose logs`).
   the camera's `name`? The log shows "address for Blue Iris" for every camera. From another
   PC `rtsp_listen` has to be `"0.0.0.0"`.
 - **Only black, no clips (FTP):** does an upload arrive in `ftp_upload`? If not, check the
-  address and port in the app and the Windows firewall (port 2121 and 50000-50010). If the
+  address and port in the app and the Windows firewall (port 2121 and 30000-30010). If the
   file is there, its name has to start with `match`.
+- **Uploads fail, "WinError 10022" in the log:** Windows has reserved the passive ports
+  (Hyper-V, WSL or Docker, for example). `netsh interface ipv4 show excludedportrange
+  protocol=tcp` lists the reserved ranges; choose `passive_ports` outside of them (and in
+  `docker-compose.yml` too).
 - **Only black, no stream (Reolink):** the log shows every event with "(ignored)" when it is
   not in `types`, and "buffer thrown away" when no wanted event followed in `buffer_seconds`.
   No events at all: check `ip`, `user` and the password variable.

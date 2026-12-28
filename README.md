@@ -65,7 +65,7 @@ Passwords are never in the settings, only the name of an environment variable (`
 ## Security
 
 cambridge is meant for the home network. **Never forward its ports in the router**
-(RTSP 8554, FTP 2121 and 50000-50010): there is nothing in it that is made for the internet.
+(RTSP 8554, FTP 2121 and 30000-30010): there is nothing in it that is made for the internet.
 
 - **FTP is anonymous by default**, because many cameras can only upload that way. Any
   device in the network can then list the clip names (not download them), upload files

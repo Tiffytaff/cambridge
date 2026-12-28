@@ -516,7 +516,7 @@ def create_ftp_server(ftp, upload_dir, cameras, deliver):
             authorizer.add_user(ftp["user"], ftp["password"], str(upload_dir), perm="elmw")
     log(f"FTP login: {ftp['user']}")
 
-    first, last = ftp.get("passive_ports", "50000-50010").split("-")
+    first, last = ftp.get("passive_ports", "30000-30010").split("-")
     UploadHandler.authorizer = authorizer
     UploadHandler.passive_ports = range(int(first), int(last) + 1)
     host = os.environ.get(HOST_ADDRESS_ENV)

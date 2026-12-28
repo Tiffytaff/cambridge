@@ -17,6 +17,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY cambridge/cambridge.py cambridge/cambridge.example.toml ./
 ENV PYTHONUNBUFFERED=1
 # RTSP for Blue Iris, FTP control, FTP passive data
-EXPOSE 8554 2121 50000-50010
+EXPOSE 8554 2121 30000-30010
 # /config: cambridge.toml (read only)   /data: uploads, black files, MediaMTX config, log
 CMD ["python", "cambridge.py", "--terminal", "--config", "/config/cambridge.toml", "--data", "/data"]

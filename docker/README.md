@@ -55,7 +55,7 @@ In Blue Iris: `rtsp://<docker-host>:8554/<name>`. In the hub/camera as FTP targe
 
 ## Network
 
-The default is port mapping (8554, 2121, 50000-50010). On Linux the host network works too:
+The default is port mapping (8554, 2121, 30000-30010). On Linux the host network works too:
 switch on `network_mode: host` in `docker-compose.yml` and remove `ports`.
 `CAMBRIDGE_HOST_ADDRESS` does no harm then (it is the same address). With Docker Desktop
 (Windows, Mac) from version 4.34 as an option (Settings → Resources → Network → "Enable host
