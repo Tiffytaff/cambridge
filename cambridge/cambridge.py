@@ -46,7 +46,8 @@ EVENT_PUSH = 33                   # message number of motion / AI / visitor even
 SLEEP_PUSH = 145                  # message number of the online / sleep status of the cameras
 OPEN_RETRIES = 3                  # a camera stream that cannot be opened: new tries, 1 s apart
 HOST_ADDRESS_ENV = "CAMBRIDGE_HOST_ADDRESS"   # Docker: address of the host (FTP passive, log)
-RETRY_SECONDS = 30                # hub not reachable at the start: try again after this time
+RETRY_SECONDS = 30                # hub not reachable at the start: try again after this time,
+RETRY_MAX_SECONDS = 300           # then twice as late each time, up to this
 
 AUDIO_RATE, AUDIO_CHANNELS = 16000, 1      # like the cameras; black files and clips must match
 SILENCE = f"anullsrc=r={AUDIO_RATE}:cl=mono"
@@ -722,8 +723,10 @@ def active_events(host, channel):
 
 
 async def connect(ip, user, password, quit_requested):
-    """Connect to a hub. After a reboot the network may not be ready yet, so try again."""
+    """Connect to a hub. After a reboot the network may not be ready yet, so try again,
+    each time twice as late up to RETRY_MAX_SECONDS: a wrong password must not lock the hub."""
     from reolink_aio.api import Host
+    wait = RETRY_SECONDS
     while not quit_requested.is_set():
         host = Host(ip, user, password)
         try:
@@ -731,15 +734,16 @@ async def connect(ip, user, password, quit_requested):
             await host.get_host_data()
             return host
         except Exception as error:
-            log(f"no connection to {ip}: {error} - next try in {RETRY_SECONDS} s")
+            log(f"no connection to {ip}: {error} - next try in {wait} s")
             try:
                 await host.logout()
             except Exception:
                 pass
-        for _ in range(RETRY_SECONDS * 2):
+        for _ in range(wait * 2):
             if quit_requested.is_set():
                 break
             await asyncio.sleep(0.5)
+        wait = min(wait * 2, RETRY_MAX_SECONDS)
     return None
 
 
@@ -876,6 +880,8 @@ async def run_bridge(config, quit_requested):
                     raise task.exception()
             if ftp_thread is not None and not ftp_thread.is_alive():
                 raise RuntimeError("the FTP server has stopped - see the log")
+            if mediamtx is not None and mediamtx.poll() is not None:
+                raise RuntimeError("MediaMTX has stopped - see the log")
             await asyncio.sleep(0.5)
     finally:
         quit_requested.set()          # lets the hub tasks log out

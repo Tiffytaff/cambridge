@@ -30,7 +30,9 @@ The image is built on your own system, so arm64 works too (Raspberry Pi, NAS).
      upload in passive FTP mode (PASV), where the server names this address for the data;
      without it, that would be the internal Docker address and the uploads hang.
    - the passwords, one line per name from `password_env` (e.g. `REOLINK_CAM_PWD=...`).
-     A new name must also be listed in `docker-compose.yml` under `environment`.
+     A new name must also be listed in `docker-compose.yml` under `environment`. With FTP
+     cameras only, `REOLINK_CAM_PWD` can stay empty; cambridge reports a missing password
+     for the cameras that need it.
 
    Environment variables of the system take precedence over `.env`: if `REOLINK_CAM_PWD` is
    already set there (Windows: `setx`), the line in `.env` can stay empty.
