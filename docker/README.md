@@ -1,7 +1,7 @@
 # cambridge in Docker
 
-One container: the program, ffmpeg (from Debian) and MediaMTX (from the official image
-`bluenviron/mediamtx`). cambridge starts MediaMTX itself and writes its config and the black
+One container: the program, ffmpeg (from the image `mwader/static-ffmpeg`) and MediaMTX (from
+the official image `bluenviron/mediamtx`). cambridge starts MediaMTX itself and writes its config and the black
 pictures beforehand. No icon next to the clock, all messages in `docker compose logs`.
 The image is built on your own system, so arm64 works too (Raspberry Pi, NAS).
 
