@@ -1,14 +1,15 @@
-# Configuration for cambridge: FTP clips and hub live stream in one program.
+# Configuration for cambridge: FTP clips and live streams in one program.
 # Copy to cambridge.toml (that one is not in Git).
 # Relative paths count from the data folder (--data, default: folder of cambridge.py).
 #
 # Each [[camera]] entry is one camera in Blue Iris and has ONE source:
-# upload_type = "ftp" or "rtsp". Below it is the block of the chosen source
-# ([camera.ftp] or [camera.rtsp]); the other one is commented out and ignored.
+# upload_type = "ftp" or "rtsp". Only the block of that source ([camera.ftp] or
+# [camera.rtsp]) is required and read. The other one is optional: leave it out, or keep
+# it, filled in or not, to switch later by changing upload_type.
 # The name is unique (only letters, digits, - and _) and determines everything else:
 #   address for Blue Iris:  rtsp://<IP>:<rtsp_port>/<name>
 #   black picture:          black_<name>.mp4, created anew at every start
-# To use the same camera via FTP and via stream, enter it twice
+# To use the same camera via FTP and via stream at the same time, enter it twice
 # (two names = two cameras in Blue Iris).
 # All times are per camera in the [camera.rtsp] block; 0 switches the function off.
 
@@ -45,7 +46,8 @@ test_tone = false              # true = beep in the black picture, only to test 
 # Per camera:
 #   name          = unique, part of the address and of the black file's name
 #   enabled       = false switches off the whole entry
-#   vendor        = brand of the camera, only needed for "rtsp": "reolink" (default)
+#   vendor        = brand of the camera, only used for "rtsp": "reolink" (default, the only one
+#                   so far). FTP works with any brand and ignores it
 #   upload_type   = "ftp" or "rtsp"
 #   black_seconds = length of the black file (does not delay the clip)
 #
@@ -57,11 +59,12 @@ test_tone = false              # true = beep in the black picture, only to test 
 #   gap_seconds   = black between two clips
 #   transcode     = true: convert clips to 'codec' and size while sending (otherwise unchanged)
 #
-# [camera.rtsp]  live stream from the hub on an event (Magic cameras on the hub)
-#   ip, user      = hub (or camera)
+# [camera.rtsp]  live stream via RTSP on an event, from a Reolink hub or NVR, or from a
+#                Reolink camera with RTSP of its own
+#   ip, user      = hub, NVR or camera
 #   password_env  = NAME of the environment variable with the password, never the password itself
-#   channel       = channel on the hub (Magic 1 = 0, Magic 2 = 1)
-#   path, port    = path and port of the stream on the hub
+#   channel       = channel on the hub (Magic 1 = 0, Magic 2 = 1), without a hub 0
+#   path, port    = path and port of the stream on that device
 #   types         = events that start the stream (people, dog_cat, vehicle, motion, ...)
 #   buffer_seconds = how long to wait for an event from 'types', otherwise the buffer is dropped
 #   follow_seconds = run-on after the end of the last event
@@ -73,7 +76,7 @@ test_tone = false              # true = beep in the black picture, only to test 
 [[camera]]
 name = "magic1"
 enabled = true
-vendor = "reolink"
+vendor = "reolink"             # only used for "rtsp", FTP works with any brand
 upload_type = "ftp"
 black_seconds = 30
 
@@ -87,30 +90,30 @@ match = "Magic 1_"
 gap_seconds = 2
 #transcode = true
 
-# ---- rtsp (untested: channel and path guessed) ----
-#[camera.rtsp]
-#width = 1920
-#height = 1080
-#fps = 15
-#codec = "h264"
-#ip = "192.168.178.97"
-#user = "admin"
-#password_env = "REOLINK_CAM_PWD"
-#channel = 0
-#path = "/Preview_01_main"
-#port = 554
-#types = ["people", "dog_cat"]
-#buffer_seconds = 6
-#follow_seconds = 4
-#max_seconds = 60
-#pause_seconds = 60
+# ---- rtsp ----
+[camera.rtsp]
+width = 1920
+height = 1080
+fps = 15
+codec = "h264"
+ip = "192.168.178.97"
+user = "admin"
+password_env = "REOLINK_CAM_PWD"
+channel = 0
+path = "/Preview_01_main"
+port = 554
+types = ["people", "dog_cat"]
+buffer_seconds = 6
+follow_seconds = 4
+max_seconds = 60
+pause_seconds = 60
 
 
 # ======================================================================== Magic 2, FTP
 [[camera]]
 name = "magic2"
 enabled = true
-vendor = "reolink"
+vendor = "reolink"             # only used for "rtsp", FTP works with any brand
 upload_type = "ftp"
 black_seconds = 30
 
@@ -125,22 +128,22 @@ gap_seconds = 2
 #transcode = true
 
 # ---- rtsp ----
-#[camera.rtsp]
-#width = 1920
-#height = 1080
-#fps = 15
-#codec = "h264"
-#ip = "192.168.178.97"
-#user = "admin"
-#password_env = "REOLINK_CAM_PWD"
-#channel = 1
-#path = "/Preview_02_main"
-#port = 554
-#types = ["people", "dog_cat"]
-#buffer_seconds = 6
-#follow_seconds = 4
-#max_seconds = 60
-#pause_seconds = 60
+[camera.rtsp]
+width = 1920
+height = 1080
+fps = 15
+codec = "h264"
+ip = "192.168.178.97"
+user = "admin"
+password_env = "REOLINK_CAM_PWD"
+channel = 1
+path = "/Preview_02_main"
+port = 554
+types = ["people", "dog_cat"]
+buffer_seconds = 6
+follow_seconds = 4
+max_seconds = 60
+pause_seconds = 60
 
 
 # ======================================================================== Magic 2, stream
@@ -148,18 +151,18 @@ gap_seconds = 2
 [[camera]]
 name = "magic2_rtsp"
 enabled = false
-vendor = "reolink"
+vendor = "reolink"             # only used for "rtsp", FTP works with any brand
 upload_type = "rtsp"
 black_seconds = 30
 
 # ---- ftp ----
-#[camera.ftp]
-#width = 1920
-#height = 1080
-#fps = 15
-#codec = "h264"
-#match = "Magic 2_"
-#gap_seconds = 2
+[camera.ftp]
+width = 1920
+height = 1080
+fps = 15
+codec = "h264"
+match = "Magic 2_"
+gap_seconds = 2
 #transcode = true
 
 # ---- rtsp ----
@@ -185,7 +188,7 @@ pause_seconds = 60
 [[camera]]
 name = "klingel"
 enabled = true
-vendor = "reolink"
+vendor = "reolink"             # only used for "rtsp", FTP works with any brand
 upload_type = "ftp"
 black_seconds = 30
 
@@ -199,20 +202,20 @@ match = "Klingel_"             # file names start with the camera's name from th
 gap_seconds = 2
 transcode = true               # the doorbell delivers H.265
 
-# ---- rtsp (untested, the doorbell is not on the hub) ----
-#[camera.rtsp]
-#width = 2048
-#height = 2048
-#fps = 15
-#codec = "h264"
-#ip = ""
-#user = "admin"
-#password_env = "REOLINK_CAM_PWD"
-#channel = 0
-#path = ""
-#port = 554
-#types = ["visitor"]
-#buffer_seconds = 6
-#follow_seconds = 4
-#max_seconds = 60
-#pause_seconds = 60
+# ---- rtsp (untested, the doorbell is not on the hub: fill in ip and path before use) ----
+[camera.rtsp]
+width = 2048
+height = 2048
+fps = 15
+codec = "h264"
+ip = ""
+user = "admin"
+password_env = "REOLINK_CAM_PWD"
+channel = 0
+path = ""
+port = 554
+types = ["visitor"]
+buffer_seconds = 6
+follow_seconds = 4
+max_seconds = 60
+pause_seconds = 60

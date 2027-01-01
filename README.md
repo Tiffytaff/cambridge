@@ -26,7 +26,8 @@ the stream is passed on until the event is over.
 The device has to report events and deliver an RTSP stream when asked; it does not need
 to stream all the time. As far as known, Reolink battery cameras have no RTSP stream of
 their own and need a Home Hub or NVR. This way only works with Reolink, and so far it is
-only tested with the Home Hub.
+only tested with the Home Hub. For the stream, the brand is set per camera with `vendor`; so far
+there is only `"reolink"`. FTP works with any brand and does not need it.
 
 Either way, the video software never connects to the camera itself, so battery cameras
 only wake up when there is something to see. The stream way is faster: the picture comes

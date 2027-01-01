@@ -40,8 +40,8 @@ password_env = "REOLINK_CAM_PWD"   # NAME of the environment variable with the p
 path = "/Preview_01_main"
 ```
 
-An entry may have both blocks; only the one named by `upload_type` is read, so changing that
-one word switches the source. `width`, `height`, `fps` and `codec` directly below
+Only the block named by `upload_type` is required and read. The other one is optional: with
+both in the entry, changing that one word switches the source. `width`, `height`, `fps` and `codec` directly below
 `[[camera]]`, as up to v0.2, still work; a value in the block of the source goes first.
 
 Where the values come from:
