@@ -15,6 +15,7 @@ $repo = $PSScriptRoot
 
 $win = @(
     "cambridge\cambridge.py",
+    "cambridge\reolink.py",
     "cambridge\tray.py",
     "cambridge\cambridge.example.toml",
     "win\start.bat",
@@ -28,6 +29,7 @@ $docker = @(
     "LICENSE",
     ".dockerignore",
     "cambridge\cambridge.py",
+    "cambridge\reolink.py",
     "cambridge\requirements.txt",
     "cambridge\cambridge.example.toml",
     "docker\Dockerfile",

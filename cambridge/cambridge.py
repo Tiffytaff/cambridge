@@ -6,6 +6,7 @@ MediaMTX shows a black picture on each camera's address. Two sources can fill it
          hub (buffered first, see the settings) and sent to MediaMTX
 Each camera entry has ONE source (upload_type = "ftp" or "rtsp") and its own address
 rtsp://<this PC>:<rtsp_port>/<name>. To use both sources for one camera, make two entries.
+What only works with one brand (events, address of the stream) is in a module per vendor: reolink.py.
 
 Usage:  .venv\Scripts\python.exe cambridge.py [--terminal] [--config FILE] [--data FOLDER]
         --terminal  keep the console (default on Windows: hide it, icon next to the clock, see tray.py;
@@ -37,25 +38,28 @@ import warnings
 from pathlib import Path
 from urllib.parse import quote
 
-BASE_DIR = Path(__file__).parent      # the program: cambridge.py, tray.py
+import reolink
+
+BASE_DIR = Path(__file__).parent      # the program: cambridge.py, reolink.py, tray.py
 DATA_DIR = BASE_DIR                      # everything written (set by --data)
 NAME = "cambridge"
 FFMPEG = FFPROBE = ""             # set from the settings in prepare()
 
-EVENT_PUSH = 33                   # message number of motion / AI / visitor events
-SLEEP_PUSH = 145                  # message number of the online / sleep status of the cameras
 OPEN_RETRIES = 3                  # a camera stream that cannot be opened: new tries, 1 s apart
 HOST_ADDRESS_ENV = "CAMBRIDGE_HOST_ADDRESS"   # Docker: address of the host (FTP passive, log)
-RETRY_SECONDS = 30                # hub not reachable at the start: try again after this time,
-RETRY_MAX_SECONDS = 300           # then twice as late each time, up to this
 
 AUDIO_RATE, AUDIO_CHANNELS = 16000, 1      # like the cameras; black files and clips must match
 SILENCE = f"anullsrc=r={AUDIO_RATE}:cl=mono"
 ENCODERS = {"h264": "libx264", "h265": "libx265"}
 
-# defaults for the times of a camera with stream = true (0 switches each of them off)
+# defaults for the times of a camera with a live stream (0 switches each of them off)
 STREAM_DEFAULTS = {"buffer_seconds": 6, "follow_seconds": 4, "max_seconds": 60, "pause_seconds": 60}
-DEFAULT_TYPES = ["people", "dog_cat"]
+PICTURE_KEYS = ("width", "height", "fps", "codec")
+
+# vendor -> module with everything that only works with cameras of this brand (see reolink.py);
+# uploads via FTP need none
+VENDORS = {"reolink": reolink}
+DEFAULT_VENDOR = "reolink"
 
 
 def log(text, name=None):
@@ -111,25 +115,36 @@ def load_config(path):
         if name in names:
             sys.exit(f"camera name '{name}' is used twice")
         names.add(name)
-        if camera.get("codec") not in ENCODERS:
-            sys.exit(f"{name}: codec must be h264 or h265")
         if not re.fullmatch(r"[A-Za-z0-9_-]+", name):
             sys.exit(f"camera name '{name}': only letters, digits, - and _ (it is part of the address)")
-        for key in ("width", "height", "fps"):
-            if key not in camera:
-                sys.exit(f"{name}: '{key}' is missing")
         # everything else follows from the name: address for Blue Iris and black file
         camera["url"] = f"rtsp://127.0.0.1:{config['global'].get('rtsp_port', 8554)}/{name}"
         camera["black_file"] = f"black_{name}.mp4"
         camera.setdefault("black_seconds", 30)
         kind = camera.get("upload_type")
-        if kind not in ("ftp", "rtsp"):
-            sys.exit(f"{name}: upload_type must be \"ftp\" or \"rtsp\"")
+        kinds = ["ftp", *dict.fromkeys(k for vendor in VENDORS.values() for k in vendor.FIELDS)]
+        if kind not in kinds:
+            sys.exit(f"{name}: upload_type must be " + " or ".join(f'"{k}"' for k in kinds))
+        vendor = camera.setdefault("vendor", DEFAULT_VENDOR)
+        if kind != "ftp":                     # uploads work with any brand
+            if vendor not in VENDORS:
+                sys.exit(f"{name}: vendor must be " + " or ".join(f'"{v}"' for v in VENDORS)
+                         + f" for upload_type \"{kind}\"")
+            if kind not in VENDORS[vendor].FIELDS:
+                sys.exit(f"{name}: upload_type \"{kind}\" does not work with vendor \"{vendor}\"")
         block = camera.pop(kind, None)
         if not isinstance(block, dict):
             sys.exit(f"{name}: upload_type is \"{kind}\" but the block [camera.{kind}] is missing")
-        for other in {"ftp", "rtsp"} - {kind}:
-            camera.pop(other, None)           # the block that is not used is ignored
+        for other in kinds:
+            camera.pop(other, None)           # the blocks that are not used are ignored
+        # the picture belongs to the source; directly in [[camera]] (up to v0.2) it works as well
+        for key in PICTURE_KEYS:
+            if key in block:
+                camera[key] = block[key]
+            if key not in camera:
+                sys.exit(f"{name}: '{key}' is missing in [camera.{kind}]")
+        if camera["codec"] not in ENCODERS:
+            sys.exit(f"{name}: codec must be h264 or h265")
         if kind == "ftp":
             if not block.get("match"):
                 sys.exit(f"{name}: [camera.ftp] needs 'match'")
@@ -137,18 +152,18 @@ def load_config(path):
             camera["gap_seconds"] = block.get("gap_seconds", 2)
             camera["transcode"] = block.get("transcode", False)
         else:
-            for key in ("ip", "user", "password_env", "path"):
-                if key not in block:
-                    sys.exit(f"{name}: [camera.rtsp] needs '{key}'")
+            fields = VENDORS[vendor].FIELDS[kind]
+            for key, default in fields.items():
+                if default is None and key not in block:
+                    sys.exit(f"{name}: [camera.{kind}] needs '{key}'")
+            block = {**fields, **block}
             camera["password"] = os.environ.get(block["password_env"], "")
             if not camera["password"]:
                 sys.exit(f"{name}: the environment variable {block['password_env']} is empty "
                          "or not set (after 'setx' open a new window or log in again)")
-            camera["ip"], camera["user"] = block["ip"], block["user"]
-            camera["channel"] = block.get("channel", 0)
-            camera["hub_path"], camera["hub_port"] = block["path"], block.get("port", 554)
-            camera["types"] = set(block.get("types", DEFAULT_TYPES))
+            camera["types"] = set(block["types"])
             camera["times"] = {key: block.get(key, value) for key, value in STREAM_DEFAULTS.items()}
+            VENDORS[vendor].set_up(camera, block)
     ftp = config.setdefault("ftp", {})
     ftp.setdefault("user", "anonymous")       # "anonymous" = no login (default)
     if ftp["user"] != "anonymous":
@@ -538,7 +553,7 @@ def serve_ftp(server, stop):
         server.close_all()
 
 
-# ---------------------------------------------------------------- source 2: stream from the hub
+# ---------------------------------------------------------------- source 2: live stream on events (any vendor)
 
 class Clip:
     """One stream from the camera: buffered first, sent to MediaMTX once it is wanted."""
@@ -709,120 +724,13 @@ class Clips:
         await asyncio.gather(*self.tasks, return_exceptions=True)
 
 
-def active_events(host, channel):
-    """Names of all events that are active on this channel right now."""
-    events = set()
-    if host.motion_detected(channel):
-        events.add("motion")
-    if host.visitor_detected(channel):
-        events.add("visitor")
-    for kind in host.ai_supported_types(channel):     # e.g. people, vehicle, dog_cat
-        if host.ai_detected(kind, channel):
-            events.add(kind)
-    return events
-
-
-async def connect(ip, user, password, quit_requested):
-    """Connect to a hub. After a reboot the network may not be ready yet, so try again,
-    each time twice as late up to RETRY_MAX_SECONDS: a wrong password must not lock the hub."""
-    from reolink_aio.api import Host
-    wait = RETRY_SECONDS
-    while not quit_requested.is_set():
-        host = Host(ip, user, password)
-        try:
-            log(f"connecting to {ip} ...")
-            await host.get_host_data()
-            return host
-        except Exception as error:
-            log(f"no connection to {ip}: {error} - next try in {wait} s")
-            try:
-                await host.logout()
-            except Exception:
-                pass
-        for _ in range(wait * 2):
-            if quit_requested.is_set():
-                break
-            await asyncio.sleep(0.5)
-        wait = min(wait * 2, RETRY_MAX_SECONDS)
-    return None
-
-
-def watch(host, camera, clips):
-    """Register the event callbacks of one camera. Returns the function to call after subscribing."""
-    name, channel = camera["name"], camera["channel"]
-    if channel not in host.channels:
-        names = ", ".join(f"{ch} = {host.camera_name(ch)}" for ch in host.channels)
-        raise RuntimeError(f"{name}: no channel {channel} on {camera['ip']} - it has: {names}")
-
-    last = active_events(host, channel)
-    asleep = None
-    stale = set()                 # still reported although the camera went to sleep
-
-    def on_event():
-        nonlocal last, stale
-        reported = active_events(host, channel)
-        stale &= reported         # valid again as soon as its end has arrived
-        now = reported - stale
-        new, gone = now - last, last - now
-        last = now
-        for event in sorted(gone):
-            log(f"{event} end", name)
-        for event in sorted(new):
-            note = "" if event in clips.types else " (buffer only)" if event == "motion" else " (ignored)"
-            log(f"{event} START{note}", name)
-        clips.update(now, new)
-
-    def on_sleep():
-        nonlocal asleep, last, stale
-        state = host.sleeping(channel)
-        if state == asleep:
-            return
-        woke_up = asleep is True and not state     # not for the state found at the start
-        asleep = state
-        log("sleeping" if state else "awake", name)
-        if woke_up:
-            clips.wake(last)
-        elif state and last:
-            # a sleeping camera sees nothing: do not wait for an end that may never come
-            stale |= last
-            for event in sorted(last):
-                log(f"{event} end (camera sleeps)", name)
-            last = set()
-            clips.update(last, set())
-
-    host.baichuan.register_callback(f"events_{name}", on_event, EVENT_PUSH, channel)
-    host.baichuan.register_callback(f"sleep_{name}", on_sleep, SLEEP_PUSH, channel)
-    return on_sleep
-
-
-async def run_hub(ip, user, password, cameras, clips_by_name, quit_requested):
-    """One task per hub: all stream cameras with the same ip, user and password share it."""
-    host = await connect(ip, user, password, quit_requested)
-    if host is None:
-        return
-    try:
-        starts = [watch(host, camera, clips_by_name[camera["name"]]) for camera in cameras]
-        await host.baichuan.subscribe_events()
-        for start in starts:
-            start()
-        log(f"ready - waiting for events of {', '.join(c['name'] for c in cameras)}")
-        while not quit_requested.is_set():
-            await asyncio.sleep(0.5)
-    finally:
-        try:
-            await host.baichuan.unsubscribe_events()
-            await host.logout()
-        except Exception as error:
-            log(f"logout of {ip} failed: {error}")
-
-
 # ---------------------------------------------------------------- main
 
 async def run_bridge(config, quit_requested):
     settings, cameras = config["global"], config["camera"]
     audio = config["black"].get("audio", True)
     ftp_cameras = [c for c in cameras if c["upload_type"] == "ftp"]
-    stream_cameras = [c for c in cameras if c["upload_type"] == "rtsp"]
+    stream_cameras = [c for c in cameras if c["upload_type"] != "ftp"]
 
     for camera in cameras:
         make_black_file(camera, config["black"])
@@ -830,6 +738,7 @@ async def run_bridge(config, quit_requested):
 
     publishing = {c["name"]: asyncio.Lock() for c in cameras}    # one clip at a time per camera
     tasks, ftp_stop, ftp_thread, clips_list = [], threading.Event(), None, []
+    vendor_tasks = []                 # connections to hubs and cameras
     loop = asyncio.get_running_loop()
     try:
         if ftp_cameras:
@@ -848,21 +757,19 @@ async def run_bridge(config, quit_requested):
             ftp_thread.start()
 
         clips_by_name = {}
-        hubs = {}                     # (ip, user, password) -> cameras
         for camera in stream_cameras:
-            password = quote(camera["password"], safe="")     # special characters must be encoded in a URL
-            camera_url = (f"rtsp://{quote(camera['user'], safe='')}:{password}@{camera['ip']}:"
-                          f"{camera['hub_port']}{camera['hub_path']}")
+            camera_url = VENDORS[camera["vendor"]].stream_url(camera)
             clips = Clips(camera, camera_url, publishing[camera["name"]])
             clips_by_name[camera["name"]] = clips
             clips_list.append(clips)
-            hubs.setdefault((camera["ip"], camera["user"], camera["password"]), []).append(camera)
             log("sending on: {}; buffer {buffer_seconds} s, follow {follow_seconds} s, "
                 "max {max_seconds} s, pause {pause_seconds} s".format(
                     ", ".join(sorted(camera["types"])), **camera["times"]), camera["name"])
-        for (ip, user, password), group in hubs.items():
-            tasks.append(asyncio.create_task(
-                run_hub(ip, user, password, group, clips_by_name, quit_requested)))
+        for vendor, module in VENDORS.items():
+            group = [c for c in stream_cameras if c["vendor"] == vendor]
+            vendor_tasks += [asyncio.create_task(job)
+                             for job in module.watchers(group, clips_by_name, quit_requested)]
+        tasks += vendor_tasks
 
         listen = settings.get("rtsp_listen", "127.0.0.1")
         if listen in ("0.0.0.0", "::"):           # other PCs may connect: show our own address
@@ -884,11 +791,10 @@ async def run_bridge(config, quit_requested):
                 raise RuntimeError("MediaMTX has stopped - see the log")
             await asyncio.sleep(0.5)
     finally:
-        quit_requested.set()          # lets the hub tasks log out
+        quit_requested.set()          # lets the vendor tasks log out
         ftp_stop.set()
-        hub_tasks = [t for t in tasks if t.get_coro().__name__ == "run_hub"]
-        if hub_tasks:
-            await asyncio.wait(hub_tasks, timeout=15)
+        if vendor_tasks:
+            await asyncio.wait(vendor_tasks, timeout=15)
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)

@@ -7,7 +7,7 @@ For users: installation is in [win/README.md](win/README.md) and
 
 | Folder | Contents |
 |---|---|
-| `cambridge/` | The program, once for all environments: `cambridge.py`, `tray.py` (icon next to the clock, Windows only), `cambridge.example.toml` (all settings explained), `tests/` |
+| `cambridge/` | The program, once for all environments: `cambridge.py`, `reolink.py` (everything that only works with Reolink cameras), `tray.py` (icon next to the clock, Windows only), `cambridge.example.toml` (all settings explained), `tests/` |
 | `win/` | Windows: `setup.bat`, `start.bat`, `get_tools.py`. Instructions in [win/README.md](win/README.md) |
 | `docker/` | Docker: `Dockerfile`, `docker-compose.yml`. Instructions in [docker/README.md](docker/README.md) |
 | `sampleclips/` | Sample clips for testing, not in Git |

@@ -58,6 +58,34 @@ class Settings(ProgramTest):
         self.assertIn("p@ss word", cambridge.HideSecrets.secrets)
         self.assertIn("p%40ss%20word", cambridge.HideSecrets.secrets)
 
+    def test_picture_in_the_block(self):
+        """width, height, fps, codec: in the block (goes first) or in [[camera]] as up to v0.2."""
+        block = FTP_BLOCK + 'width = 2048\nheight = 2048\nfps = 10\ncodec = "h265"\n'
+        camera = cambridge.load_config(self.write_config(camera_toml(block=block)))["camera"][0]
+        self.assertEqual([camera[k] for k in ("width", "height", "fps", "codec")], [2048, 2048, 10, "h265"])
+        text = f'[[camera]]\nname = "cam"\nupload_type = "ftp"\n{block}'
+        self.assertEqual(cambridge.load_config(self.write_config(text))["camera"][0]["width"], 2048)
+        camera = cambridge.load_config(self.write_config(camera_toml(block=FTP_BLOCK)))["camera"][0]
+        self.assertEqual([camera[k] for k in ("width", "height", "fps", "codec")], [640, 360, 15, "h264"])
+
+    def test_picture_of_the_unused_block_is_ignored(self):
+        block = FTP_BLOCK + RTSP_BLOCK + "width = 1\n"
+        camera = cambridge.load_config(self.write_config(camera_toml(block=block)))["camera"][0]
+        self.assertEqual(camera["width"], 640)
+
+    def test_vendor(self):
+        """Default is reolink; uploads work with any brand."""
+        camera = cambridge.load_config(self.write_config(camera_toml(block=FTP_BLOCK)))["camera"][0]
+        self.assertEqual(camera["vendor"], "reolink")
+        cambridge.load_config(self.write_config(camera_toml(block='vendor = "other"\n' + FTP_BLOCK)))
+
+    def test_stream_address(self):
+        with mock.patch.dict(os.environ, {"CAMBRIDGE_TEST_PWD": "p@ss word"}):
+            camera = cambridge.load_config(self.write_config(
+                camera_toml(upload_type="rtsp", block=RTSP_BLOCK)))["camera"][0]
+        self.assertEqual(cambridge.reolink.stream_url(camera),
+                         "rtsp://admin:p%40ss%20word@192.0.2.1:554/Preview_02_main")
+
     def test_unused_block_is_ignored(self):
         block = FTP_BLOCK + RTSP_BLOCK.replace("password_env", "#")   # broken, but not used
         config = cambridge.load_config(self.write_config(camera_toml(block=block)))
@@ -89,6 +117,22 @@ class SettingErrors(ProgramTest):
 
     def test_bad_upload_type(self):
         self.check(camera_toml(upload_type="both", block=FTP_BLOCK), "upload_type must be")
+
+    def test_unknown_vendor(self):
+        self.check(camera_toml(upload_type="rtsp", block='vendor = "other"\n' + RTSP_BLOCK), "vendor must be")
+
+    def test_upload_type_not_of_this_vendor(self):
+        other = mock.Mock(FIELDS={"direct": {}})
+        with mock.patch.dict(cambridge.VENDORS, {"other": other}):
+            self.check(camera_toml(upload_type="rtsp", block='vendor = "other"\n' + RTSP_BLOCK),
+                       "does not work with vendor")
+
+    def test_picture_missing(self):
+        self.check(f'[[camera]]\nname = "cam"\nupload_type = "ftp"\n{FTP_BLOCK}',
+                   "'width' is missing in [camera.ftp]")
+
+    def test_bad_codec(self):
+        self.check(camera_toml(block=FTP_BLOCK + 'codec = "mjpeg"\n'), "codec must be")
 
     def test_block_missing(self):
         self.check(camera_toml(upload_type="rtsp", block=FTP_BLOCK), "[camera.rtsp] is missing")

@@ -1,5 +1,6 @@
 # Only cambridge/ is needed for the image (see docker/Dockerfile)
 *
 !cambridge/cambridge.py
+!cambridge/reolink.py
 !cambridge/cambridge.example.toml
 !cambridge/requirements.txt

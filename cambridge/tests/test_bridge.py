@@ -168,7 +168,7 @@ class FakeHub:
     def fire(cls, events):
         """Like a push of the hub: new event state, callback in the program's loop."""
         cls.events = set(events)
-        cls.loop.call_soon_threadsafe(cls.callbacks[cambridge.EVENT_PUSH])
+        cls.loop.call_soon_threadsafe(cls.callbacks[cambridge.reolink.EVENT_PUSH])
 
 
 @needs_binaries
