@@ -45,9 +45,12 @@ test_tone = false              # true = beep in the black picture, only to test 
 # Per camera:
 #   name          = unique, part of the address and of the black file's name
 #   enabled       = false switches off the whole entry
-#   width/height/fps/codec = must match the recordings
-#   black_seconds = length of the black file (does not delay the clip)
+#   vendor        = brand of the camera, only needed for "rtsp": "reolink" (default)
 #   upload_type   = "ftp" or "rtsp"
+#   black_seconds = length of the black file (does not delay the clip)
+#
+# In both blocks:
+#   width/height/fps/codec = must match the recordings or the stream
 #
 # [camera.ftp]   clips the camera uploads via FTP
 #   match         = start of the file name the camera uploads
@@ -70,21 +73,26 @@ test_tone = false              # true = beep in the black picture, only to test 
 [[camera]]
 name = "magic1"
 enabled = true
+vendor = "reolink"
 upload_type = "ftp"
-width = 1920
-height = 1080
-fps = 15
-codec = "h264"
 black_seconds = 30
 
 # ---- ftp ----
 [camera.ftp]
+width = 1920
+height = 1080
+fps = 15
+codec = "h264"
 match = "Magic 1_"
 gap_seconds = 2
 #transcode = true
 
 # ---- rtsp (untested: channel and path guessed) ----
 #[camera.rtsp]
+#width = 1920
+#height = 1080
+#fps = 15
+#codec = "h264"
 #ip = "192.168.178.97"
 #user = "admin"
 #password_env = "REOLINK_CAM_PWD"
@@ -102,21 +110,26 @@ gap_seconds = 2
 [[camera]]
 name = "magic2"
 enabled = true
+vendor = "reolink"
 upload_type = "ftp"
-width = 1920
-height = 1080
-fps = 15
-codec = "h264"
 black_seconds = 30
 
 # ---- ftp ----
 [camera.ftp]
+width = 1920
+height = 1080
+fps = 15
+codec = "h264"
 match = "Magic 2_"
 gap_seconds = 2
 #transcode = true
 
 # ---- rtsp ----
 #[camera.rtsp]
+#width = 1920
+#height = 1080
+#fps = 15
+#codec = "h264"
 #ip = "192.168.178.97"
 #user = "admin"
 #password_env = "REOLINK_CAM_PWD"
@@ -135,21 +148,26 @@ gap_seconds = 2
 [[camera]]
 name = "magic2_rtsp"
 enabled = false
+vendor = "reolink"
 upload_type = "rtsp"
-width = 1920
-height = 1080
-fps = 15
-codec = "h264"
 black_seconds = 30
 
 # ---- ftp ----
 #[camera.ftp]
+#width = 1920
+#height = 1080
+#fps = 15
+#codec = "h264"
 #match = "Magic 2_"
 #gap_seconds = 2
 #transcode = true
 
 # ---- rtsp ----
 [camera.rtsp]
+width = 1920
+height = 1080
+fps = 15
+codec = "h264"
 ip = "192.168.178.97"
 user = "admin"
 password_env = "REOLINK_CAM_PWD"
@@ -167,21 +185,26 @@ pause_seconds = 60
 [[camera]]
 name = "klingel"
 enabled = true
+vendor = "reolink"
 upload_type = "ftp"
-width = 2048
-height = 2048
-fps = 15
-codec = "h264"                 # Blue Iris did not show H.265
 black_seconds = 30
 
 # ---- ftp ----
 [camera.ftp]
+width = 2048
+height = 2048
+fps = 15
+codec = "h264"                 # Blue Iris did not show H.265
 match = "Klingel_"             # file names start with the camera's name from the app
 gap_seconds = 2
 transcode = true               # the doorbell delivers H.265
 
 # ---- rtsp (untested, the doorbell is not on the hub) ----
 #[camera.rtsp]
+#width = 2048
+#height = 2048
+#fps = 15
+#codec = "h264"
 #ip = ""
 #user = "admin"
 #password_env = "REOLINK_CAM_PWD"

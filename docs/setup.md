@@ -15,35 +15,41 @@ Each `[[camera]]` is one camera in Blue Iris, with one source: `upload_type = "f
 [[camera]]                     # clips uploaded via FTP
 name = "doorbell"              # address: rtsp://<PC>:8554/doorbell
 upload_type = "ftp"
+
+[camera.ftp]
 width = 2048                   # width, height, fps and codec as in the camera's clips
 height = 2048
 fps = 15
 codec = "h264"
-
-[camera.ftp]
 match = "Doorbell_"            # start of the uploaded file names
 transcode = true               # needed if the camera sends H.265 or another size
 
 [[camera]]                     # live stream on an event (Reolink)
 name = "garden"
+vendor = "reolink"
 upload_type = "rtsp"
+
+[camera.rtsp]
 width = 1920
 height = 1080
 fps = 15
 codec = "h264"
-
-[camera.rtsp]
 ip = "192.168.1.20"            # Home Hub, NVR or camera
 user = "admin"
 password_env = "REOLINK_CAM_PWD"   # NAME of the environment variable with the password
 path = "/Preview_01_main"
 ```
 
+An entry may have both blocks; only the one named by `upload_type` is read, so changing that
+one word switches the source. `width`, `height`, `fps` and `codec` directly below
+`[[camera]]`, as up to v0.2, still work; a value in the block of the source goes first.
+
 Where the values come from:
 
 | Key | Where to find it |
 |---|---|
 | `name` | Your choice: letters, digits, `-` and `_`. It becomes the end of the RTSP address. |
+| `vendor` | Brand of the camera, needed for the live stream because the events come from it. Only `"reolink"` so far, which is also the default. FTP works with any brand and ignores it. |
 | `width`, `height`, `fps` | The camera's recording settings in the app (resolution, frame rate), or the properties of an uploaded clip. |
 | `codec` | `h264` unless your video software shows H.265; with `transcode = true` cambridge converts. |
 | `match` | The start of the file names the camera uploads; look into `ftp_upload` after a first upload. Reolink uses the camera's name from the app. |
