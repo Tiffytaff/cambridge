@@ -1,14 +1,18 @@
-# cambridge in one container: the program, ffmpeg (Debian) and MediaMTX (official image).
+# cambridge in one container: the program, ffmpeg (static build) and MediaMTX (official image).
 # Build from the repository root (or the unpacked docker zip):
 #   docker build -f docker/Dockerfile -t cambridge .
 # or in docker/:  docker compose up -d --build
 
 FROM bluenviron/mediamtx:1.22.1 AS mediamtx
+# not Debian's ffmpeg 7.1: it gets no sound from the stream of a Reolink hub, and the clip
+# then starts only when it is already over
+FROM mwader/static-ffmpeg:9.1-1 AS ffmpeg
 
 FROM python:3.15-slim
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ffmpeg tzdata \
+ && apt-get install -y --no-install-recommends tzdata \
  && rm -rf /var/lib/apt/lists/*
+COPY --from=ffmpeg /ffmpeg /ffprobe /usr/local/bin/
 # MediaMTX is a single static program; cambridge starts it and writes its config
 COPY --from=mediamtx /mediamtx /usr/local/bin/mediamtx
 WORKDIR /app

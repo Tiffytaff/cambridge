@@ -88,7 +88,7 @@ are fetched on the user's system and keep their own licenses:
 
 | Program | License | Comes from |
 |---|---|---|
-| [FFmpeg](https://ffmpeg.org) | GPL (gyan.dev build on Windows, Debian package in Docker) | `setup.bat` (Windows), Debian package (Docker) |
+| [FFmpeg](https://ffmpeg.org) | GPL (gyan.dev build on Windows, [static-ffmpeg](https://github.com/wader/static-ffmpeg) in Docker) | `setup.bat` (Windows), image `mwader/static-ffmpeg` (Docker) |
 | [MediaMTX](https://github.com/bluenviron/mediamtx) | MIT | `setup.bat` (Windows), official image (Docker) |
 | [reolink-aio](https://github.com/starkillerOG/reolink_aio) | MIT | pip |
 | [pyftpdlib](https://github.com/giampaolo/pyftpdlib) | MIT | pip |
