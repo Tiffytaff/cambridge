@@ -35,3 +35,10 @@ needed to build the image (program, Dockerfile, Compose file, templates).
 Building the zips locally: `powershell -ExecutionPolicy Bypass -File make-zip.ps1` puts both
 into `dist\`. Version: tag `v*` on the commit, otherwise the commit id, or `-Version 1.0`.
 The script reports uncommitted changes.
+
+## Download statistics
+
+`.github/workflows/download-stats.yml` notes once a day how often the release zips were
+downloaded: `downloads.csv` on the branch `stats`, one row per change. `date` is the day of
+the check (UTC), so the downloads happened in the day before it. GitHub has neither the exact
+time nor who it was. The branch `stats` is never merged.
