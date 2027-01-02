@@ -7,7 +7,7 @@
 #
 #   powershell -ExecutionPolicy Bypass -File make-zip.ps1 [-Version 1.0]
 #
-# Normally GitHub runs this (.github/workflows/release.yml) for a tag v*.
+# Normally GitHub runs this (.github/workflows/release.yml) for a published release.
 param([string]$Version)
 
 $ErrorActionPreference = "Stop"

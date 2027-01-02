@@ -27,10 +27,10 @@ is skipped. The tests use the ports 8591, 2191, 8599 and 30120-30130.
 ## Release
 
 On GitHub under Releases → "Draft a new release", create a new tag such as `v1.0` on `main`
-and publish, or `git tag v1.0` and `git push origin v1.0`. GitHub then builds
-(`.github/workflows/release.yml`) `cam2stream-win-1.0.zip` and `cam2stream-docker-1.0.zip`
-with `make-zip.ps1` and attaches them to the release. The Docker zip contains everything
-needed to build the image (program, Dockerfile, Compose file, templates).
+and publish. GitHub then builds (`.github/workflows/release.yml`) `cam2stream-win-1.0.zip`
+and `cam2stream-docker-1.0.zip` with `make-zip.ps1` and attaches them to the release. Only
+publishing a release starts this; pushing a tag alone does nothing. The Docker zip contains
+everything needed to build the image (program, Dockerfile, Compose file, templates).
 
 Building the zips locally: `powershell -ExecutionPolicy Bypass -File make-zip.ps1` puts both
 into `dist\`. Version: tag `v*` on the commit, otherwise the commit id, or `-Version 1.0`.

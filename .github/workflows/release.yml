@@ -1,35 +1,25 @@
-# Release of tag v<version>: GitHub builds cam2stream-win-<version>.zip and
+# Published release with tag v<version>: GitHub builds cam2stream-win-<version>.zip and
 # cam2stream-docker-<version>.zip with make-zip.ps1 and attaches them to the release.
-# Two ways to start it:
-#   - on the web: Releases -> Draft a new release -> new tag v1.0 on main -> Publish
-#     (the text written there stays, only the zips are added)
-#   - on the command line: git tag v1.0 && git push origin v1.0
-#     (creates the release with generated notes)
+#   Releases -> Draft a new release -> new tag v1.0 on main -> Publish
 #
-# Both events can come for the same tag: runs per tag wait for each other and the
-# zips are simply replaced, so that does no harm.
+# Only the release starts this, not the tag: publishing on the web also creates the tag,
+# and with both as trigger the zips were built twice. A tag pushed alone does nothing.
 
 name: release
 
 on:
-  push:
-    tags: ["v*"]
   release:
     types: [published]
 
 permissions:
-  contents: write   # create the release and upload the zips
-
-concurrency:
-  group: release-${{ github.event.release.tag_name || github.ref_name }}
-  cancel-in-progress: false
+  contents: write   # upload the zips to the release
 
 jobs:
   zips:
-    if: startsWith(github.event.release.tag_name || github.ref_name, 'v')
+    if: startsWith(github.event.release.tag_name, 'v')
     runs-on: windows-latest
     env:
-      TAG: ${{ github.event.release.tag_name || github.ref_name }}
+      TAG: ${{ github.event.release.tag_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
@@ -42,11 +32,4 @@ jobs:
 
       - name: Attach zips to the release
         shell: pwsh
-        run: |
-          $zips = (Get-ChildItem dist/*.zip).FullName
-          gh release view $env:TAG 2>$null | Out-Null
-          if ($LASTEXITCODE -eq 0) {
-              gh release upload $env:TAG $zips --clobber
-          } else {
-              gh release create $env:TAG $zips --title "cam2stream $env:TAG" --generate-notes
-          }
+        run: gh release upload $env:TAG (Get-ChildItem dist/*.zip).FullName --clobber
