@@ -1,0 +1,49 @@
+# Once a day: notes how often the release zips were downloaded, in downloads.csv on the
+# branch "stats" (created by the first run). Only changes are written, see
+# .github/download_stats.py. Can also be started by hand: Actions -> download-stats ->
+# Run workflow.
+#
+# GitHub switches scheduled workflows off after 60 days without activity in the repository;
+# they can be switched on again under Actions.
+
+name: download-stats
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write   # push to the branch "stats"
+
+concurrency:
+  group: download-stats
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Note the changed counters
+        shell: bash
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > releases.json
+          found=$(git ls-remote --heads origin refs/heads/stats)
+          if [ -n "$found" ]; then
+              git fetch --depth=1 origin refs/heads/stats
+              git worktree add -B stats stats FETCH_HEAD
+          else
+              git worktree add --orphan -b stats stats
+          fi
+          python3 .github/download_stats.py stats/downloads.csv < releases.json
+          git -C stats add downloads.csv
+          if git -C stats diff --cached --quiet; then
+              exit 0
+          fi
+          git -C stats -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "Download counts $(date -u +%F)"
+          git push origin stats
