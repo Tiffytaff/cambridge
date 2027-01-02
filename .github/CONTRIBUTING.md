@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in cambridge!
+Thanks for your interest in cam2stream!
 
 - **Bugs and ideas:** open an issue with one of the templates. Reports that a camera works
   via FTP are welcome too.
@@ -15,7 +15,7 @@ Python 3.15 on Windows (Docker for the container):
 ```
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r win\requirements.txt
-.venv\Scripts\python.exe -m unittest discover -s cambridge\tests -v
+.venv\Scripts\python.exe -m unittest discover -s cam2stream\tests -v
 ```
 
 `test_bridge.py` needs ffmpeg and MediaMTX; see [DEVELOPMENT.md](../DEVELOPMENT.md#tests).

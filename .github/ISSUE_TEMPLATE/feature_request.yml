@@ -1,5 +1,5 @@
 name: Feature request
-description: An idea for cambridge, or a camera that should work with it
+description: An idea for cam2stream, or a camera that should work with it
 labels: ["enhancement"]
 body:
   - type: markdown
@@ -10,7 +10,7 @@ body:
   - type: textarea
     id: idea
     attributes:
-      label: What would you like cambridge to do?
+      label: What would you like cam2stream to do?
     validations:
       required: true
 

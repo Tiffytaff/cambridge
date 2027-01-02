@@ -7,12 +7,12 @@ if not exist "%VENV%" python -m venv "%VENV%" || goto nopython
 "%VENV%\Scripts\python.exe" -m pip install -r requirements.txt || goto failed
 rem ffmpeg and MediaMTX: downloaded into this folder unless already there.
 "%VENV%\Scripts\python.exe" get_tools.py || goto failed
-rem Settings: from the example next to this file (target PC) or in ..\cambridge (repository).
-set "EXAMPLE=cambridge.example.toml"
-if not exist "%EXAMPLE%" set "EXAMPLE=..\cambridge\cambridge.example.toml"
-if not exist cambridge.toml copy "%EXAMPLE%" cambridge.toml || goto failed
+rem Settings: from the example next to this file (target PC) or in ..\cam2stream (repository).
+set "EXAMPLE=cam2stream.example.toml"
+if not exist "%EXAMPLE%" set "EXAMPLE=..\cam2stream\cam2stream.example.toml"
+if not exist cam2stream.toml copy "%EXAMPLE%" cam2stream.toml || goto failed
 echo.
-echo Next: adjust cambridge.toml, then start.bat
+echo Next: adjust cam2stream.toml, then start.bat
 pause
 exit /b 0
 :nopython

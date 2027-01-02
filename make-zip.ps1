@@ -1,8 +1,8 @@
 # Build the release zips in dist\:
-#   cambridge-win-<version>.zip     everything flat in one folder "cambridge"
-#   cambridge-docker-<version>.zip  folder "cambridge" with the repository layout
-#                                   (cambridge\, docker\), the image is built from it
-# Unpacking over an existing installation updates it; the own settings (cambridge.toml,
+#   cam2stream-win-<version>.zip     everything flat in one folder "cam2stream"
+#   cam2stream-docker-<version>.zip  folder "cam2stream" with the repository layout
+#                                    (cam2stream\, docker\), the image is built from it
+# Unpacking over an existing installation updates it; the own settings (cam2stream.toml,
 # .env, config\) and the data are not in the zips and stay as they are.
 #
 #   powershell -ExecutionPolicy Bypass -File make-zip.ps1 [-Version 1.0]
@@ -14,10 +14,10 @@ $ErrorActionPreference = "Stop"
 $repo = $PSScriptRoot
 
 $win = @(
-    "cambridge\cambridge.py",
-    "cambridge\reolink.py",
-    "cambridge\tray.py",
-    "cambridge\cambridge.example.toml",
+    "cam2stream\cam2stream.py",
+    "cam2stream\reolink.py",
+    "cam2stream\tray.py",
+    "cam2stream\cam2stream.example.toml",
     "win\start.bat",
     "win\setup.bat",
     "win\get_tools.py",
@@ -28,10 +28,10 @@ $win = @(
 $docker = @(
     "LICENSE",
     ".dockerignore",
-    "cambridge\cambridge.py",
-    "cambridge\reolink.py",
-    "cambridge\requirements.txt",
-    "cambridge\cambridge.example.toml",
+    "cam2stream\cam2stream.py",
+    "cam2stream\reolink.py",
+    "cam2stream\requirements.txt",
+    "cam2stream\cam2stream.example.toml",
     "docker\Dockerfile",
     "docker\docker-compose.yml",
     "docker\.env.example",
@@ -40,9 +40,9 @@ $docker = @(
 # zip name -> (file in the repository -> path in the zip)
 $zips = [ordered]@{}
 $zips["win"] = [ordered]@{}
-foreach ($f in $win) { $zips["win"][$f] = "cambridge/" + (Split-Path $f -Leaf) }
+foreach ($f in $win) { $zips["win"][$f] = "cam2stream/" + (Split-Path $f -Leaf) }
 $zips["docker"] = [ordered]@{}
-foreach ($f in $docker) { $zips["docker"][$f] = "cambridge/" + $f.Replace("\", "/") }
+foreach ($f in $docker) { $zips["docker"][$f] = "cam2stream/" + $f.Replace("\", "/") }
 
 if (-not $Version) {
     # a tag v1.0 on this commit gives 1.0, otherwise the commit id
@@ -62,7 +62,7 @@ New-Item -ItemType Directory -Force $dist | Out-Null
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 
 foreach ($kind in $zips.Keys) {
-    $zip = Join-Path $dist "cambridge-$kind-$Version.zip"
+    $zip = Join-Path $dist "cam2stream-$kind-$Version.zip"
     if (Test-Path $zip) { Remove-Item $zip }
     $archive = [IO.Compression.ZipFile]::Open($zip, "Create")
     try {

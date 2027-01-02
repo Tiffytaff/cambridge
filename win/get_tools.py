@@ -1,4 +1,4 @@
-"""Download ffmpeg and MediaMTX for cambridge on Windows (called by setup.bat).
+"""Download ffmpeg and MediaMTX for cam2stream on Windows (called by setup.bat).
 
 Fixed versions, checked against their SHA-256. A tool that is already there is left alone,
 so own versions can be put in place by hand. Only the Python standard library is used.

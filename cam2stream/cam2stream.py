@@ -1,4 +1,4 @@
-r"""cambridge: make battery cameras look like normal RTSP cameras in Blue Iris.
+r"""cam2stream: make battery cameras look like normal RTSP cameras in Blue Iris.
 
 MediaMTX shows a black picture on each camera's address. Two sources can fill it:
   ftp    the camera uploads clips to our FTP server, they are passed on to MediaMTX
@@ -8,15 +8,15 @@ Each camera entry has ONE source (upload_type = "ftp" or "rtsp") and its own add
 rtsp://<this PC>:<rtsp_port>/<name>. To use both sources for one camera, make two entries.
 What only works with one brand (events, address of the stream) is in a module per vendor: reolink.py.
 
-Usage:  .venv\Scripts\python.exe cambridge.py [--terminal] [--config FILE] [--data FOLDER]
+Usage:  .venv\Scripts\python.exe cam2stream.py [--terminal] [--config FILE] [--data FOLDER]
         --terminal  keep the console (default on Windows: hide it, icon next to the clock, see tray.py;
                     on other systems, e.g. in Docker, the console is always kept)
-        --config    settings file (default: cambridge.toml in the folder of this script)
+        --config    settings file (default: cam2stream.toml in the folder of this script)
         --data      folder for everything that is written: ftp_upload, black_*.mp4,
                     mediamtx.generated.yml, log (default: folder of this script).
                     Relative paths in the settings (also ffmpeg, mediamtx_exe) count from here.
                     ffmpeg may also be a bare name like "ffmpeg": then it is searched in PATH.
-Settings:  cambridge.toml (copy of cambridge.example.toml)     Log: see [global] log
+Settings:  cam2stream.toml (copy of cam2stream.example.toml)     Log: see [global] log
 Passwords: only the NAME of an environment variable is in the settings (password_env)
 Test FTP:  curl.exe -T "some clip.mp4" ftp://127.0.0.1:2121/
 """
@@ -40,13 +40,13 @@ from urllib.parse import quote
 
 import reolink
 
-BASE_DIR = Path(__file__).parent      # the program: cambridge.py, reolink.py, tray.py
+BASE_DIR = Path(__file__).parent      # the program: cam2stream.py, reolink.py, tray.py
 DATA_DIR = BASE_DIR                      # everything written (set by --data)
-NAME = "cambridge"
+NAME = "cam2stream"
 FFMPEG = FFPROBE = ""             # set from the settings in prepare()
 
 OPEN_RETRIES = 3                  # a camera stream that cannot be opened: new tries, 1 s apart
-HOST_ADDRESS_ENV = "CAMBRIDGE_HOST_ADDRESS"   # Docker: address of the host (FTP passive, log)
+HOST_ADDRESS_ENV = "CAM2STREAM_HOST_ADDRESS"   # Docker: address of the host (FTP passive, log)
 
 AUDIO_RATE, AUDIO_CHANNELS = 16000, 1      # like the cameras; black files and clips must match
 SILENCE = f"anullsrc=r={AUDIO_RATE}:cl=mono"
@@ -59,7 +59,6 @@ PICTURE_KEYS = ("width", "height", "fps", "codec")
 # vendor -> module with everything that only works with cameras of this brand (see reolink.py);
 # uploads via FTP need none
 VENDORS = {"reolink": reolink}
-DEFAULT_VENDOR = "reolink"
 
 
 def log(text, name=None):
@@ -102,7 +101,7 @@ def read_toml(path):
 def load_config(path):
     path = Path(path)
     if not path.exists():
-        sys.exit(f"{path} is missing - copy cambridge.example.toml to it and fill it in")
+        sys.exit(f"{path} is missing - copy cam2stream.example.toml to it and fill it in")
     config = read_toml(path)
     config.setdefault("global", {})
     config.setdefault("black", {})
@@ -125,7 +124,7 @@ def load_config(path):
         kinds = ["ftp", *dict.fromkeys(k for vendor in VENDORS.values() for k in vendor.FIELDS)]
         if kind not in kinds:
             sys.exit(f"{name}: upload_type must be " + " or ".join(f'"{k}"' for k in kinds))
-        vendor = camera.setdefault("vendor", DEFAULT_VENDOR)
+        vendor = camera.get("vendor")
         if kind != "ftp":                     # uploads work with any brand
             if vendor not in VENDORS:
                 sys.exit(f"{name}: vendor must be " + " or ".join(f'"{v}"' for v in VENDORS)
@@ -137,12 +136,12 @@ def load_config(path):
             sys.exit(f"{name}: upload_type is \"{kind}\" but the block [camera.{kind}] is missing")
         for other in kinds:
             camera.pop(other, None)           # the blocks that are not used are ignored
-        # the picture belongs to the source; directly in [[camera]] (up to v0.2) it works as well
-        for key in PICTURE_KEYS:
-            if key in block:
-                camera[key] = block[key]
-            if key not in camera:
-                sys.exit(f"{name}: '{key}' is missing in [camera.{kind}]")
+        for key in PICTURE_KEYS:              # the picture belongs to the source
+            if key in camera:
+                sys.exit(f"{name}: '{key}' belongs in [camera.{kind}], not directly in [[camera]]")
+            if key not in block:
+                sys.exit(f"{name}: [camera.{kind}] needs '{key}'")
+            camera[key] = block[key]
         if camera["codec"] not in ENCODERS:
             sys.exit(f"{name}: codec must be h264 or h265")
         if kind == "ftp":
@@ -284,10 +283,10 @@ def write_mediamtx_config(cameras, listen, port, extra):
         **{protocol: False for protocol in ("rtmp", "hls", "webrtc", "srt", "moq", "api")},
     }
     if "paths" in extra:
-        sys.exit("[mediamtx]: 'paths' is made by cambridge, remove it")
+        sys.exit("[mediamtx]: 'paths' is made by cam2stream, remove it")
     options.update(extra)
     # JSON values are valid YAML (strings quoted, true/false, lists)
-    lines = ["# generated by cambridge.py at every start - do not edit, use [mediamtx] in the settings"]
+    lines = ["# generated by cam2stream.py at every start - do not edit, use [mediamtx] in the settings"]
     lines += [f"{key}: {json.dumps(value)}" for key, value in options.items()]
     lines.append("paths:")
     for camera in cameras:
@@ -808,11 +807,11 @@ async def run_bridge(config, quit_requested):
 
 def parse_arguments():
     import argparse
-    parser = argparse.ArgumentParser(prog="cambridge", description="Battery cameras as RTSP cameras.")
+    parser = argparse.ArgumentParser(prog="cam2stream", description="Battery cameras as RTSP cameras.")
     parser.add_argument("--terminal", action="store_true",
                         help="keep the console (default on Windows: icon next to the clock)")
     parser.add_argument("--config", type=Path, default=None,
-                        help="settings file (default: cambridge.toml in the script folder)")
+                        help="settings file (default: cam2stream.toml in the script folder)")
     parser.add_argument("--data", type=Path, default=None,
                         help="folder for uploads, black files, generated config and log "
                              "(default: script folder)")
@@ -826,14 +825,14 @@ def main(args):
     if args.data is not None:
         DATA_DIR = args.data.resolve()
         DATA_DIR.mkdir(parents=True, exist_ok=True)
-    config_file = args.config or BASE_DIR / "cambridge.toml"
+    config_file = args.config or BASE_DIR / "cam2stream.toml"
     # the log file name is in the settings: read them quietly first
-    log_name = "cambridge.log"
+    log_name = "cam2stream.log"
     if config_file.exists():
         log_name = read_toml(config_file).get("global", {}).get("log", log_name)
     log_file = DATA_DIR / log_name
     setup_logging(log_file)
-    log("cambridge starting")
+    log("cam2stream starting")
     config = load_config(config_file)
     prepare(config)
 
@@ -868,7 +867,7 @@ def run():
         logging.getLogger(NAME).error("stopped: %s", error, exc_info=not isinstance(error, SystemExit))
         import ctypes
         ctypes.windll.user32.ShowWindow(ctypes.windll.kernel32.GetConsoleWindow(), 9)
-        print(f"cambridge stopped: {error}")
+        print(f"cam2stream stopped: {error}")
         input("Press Enter to close")
 
 

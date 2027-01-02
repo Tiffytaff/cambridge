@@ -6,8 +6,8 @@ nothing shows up.
 
 ## Settings
 
-The settings are in `cambridge.toml`, a copy of
-[cambridge.example.toml](../cambridge/cambridge.example.toml), where every key is explained.
+The settings are in `cam2stream.toml`, a copy of
+[cam2stream.example.toml](../cam2stream/cam2stream.example.toml), where every key is explained.
 Each `[[camera]]` is one camera in Blue Iris, with one source: `upload_type = "ftp"` or
 `"rtsp"` and the block of that source below it. The smallest working entries:
 
@@ -41,20 +41,19 @@ path = "/Preview_01_main"
 ```
 
 Only the block named by `upload_type` is required and read. The other one is optional: with
-both in the entry, changing that one word switches the source. `width`, `height`, `fps` and `codec` directly below
-`[[camera]]`, as up to v0.2, still work; a value in the block of the source goes first.
+both in the entry, changing that one word switches the source.
 
 Where the values come from:
 
 | Key | Where to find it |
 |---|---|
 | `name` | Your choice: letters, digits, `-` and `_`. It becomes the end of the RTSP address. |
-| `vendor` | Brand of the camera, needed for the live stream because the events come from it. Only `"reolink"` so far, which is also the default. FTP works with any brand and ignores it. |
+| `vendor` | Brand of the camera, required for the live stream because the events come from it. Only `"reolink"` so far. FTP works with any brand and ignores it. |
 | `width`, `height`, `fps` | The camera's recording settings in the app (resolution, frame rate), or the properties of an uploaded clip. |
-| `codec` | `h264` unless your video software shows H.265; with `transcode = true` cambridge converts. |
+| `codec` | `h264` unless your video software shows H.265; with `transcode = true` cam2stream converts. |
 | `match` | The start of the file names the camera uploads; look into `ftp_upload` after a first upload. Reolink uses the camera's name from the app. |
-| `channel` | Position of the camera on the hub or NVR, counted from 0; a camera without hub is 0. Default 0. A wrong value stops cambridge with a log line that lists the channels with their names from the app, e.g. `0 = Magic 1, 1 = Magic 2`. |
-| `path` | Stream path on the device: `/Preview_01_main` for channel 0, `/Preview_02_main` for channel 1, and so on; `_sub` instead of `_main` for the smaller stream (untested). It has to belong to the same camera as `channel`: events come by channel, the video by path, and cambridge does not check that they match. |
+| `channel` | Position of the camera on the hub or NVR, counted from 0; a camera without hub is 0. Default 0. A wrong value stops cam2stream with a log line that lists the channels with their names from the app, e.g. `0 = Magic 1, 1 = Magic 2`. |
+| `path` | Stream path on the device: `/Preview_01_main` for channel 0, `/Preview_02_main` for channel 1, and so on; `_sub` instead of `_main` for the smaller stream (untested). It has to belong to the same camera as `channel`: events come by channel, the video by path, and cam2stream does not check that they match. |
 | `types` | Events that start the stream. Default `["people", "dog_cat"]`; also `vehicle`, `visitor` (doorbell), `motion` and what else the device reports. |
 
 All stream cameras with the same `ip`, `user` and password share one connection to the hub
@@ -70,27 +69,27 @@ Add a new camera per `[[camera]]` entry. In "Network IP camera configuration":
 | Setting | Value |
 |---|---|
 | Address | `rtsp://` and `<PC>:8554/<name>`: `127.0.0.1` on the same PC, otherwise the address from the log line "address for Blue Iris on another PC" |
-| User, Password | Not needed: cambridge has no RTSP password and ignores what is entered |
+| User, Password | Not needed: cam2stream has no RTSP password and ignores what is entered |
 | Make, Model | Generic/ONVIF, `*RTSP H.264/H.265/MJPG/MPEG4` |
 | Media/video/RTSP port | 8554 (`rtsp_port`) |
 | Main | (default), shows `/<name>` |
 | Sub | (none) |
 | Audio | RTSP, or (none) with `[black] audio = false` |
 | Receive buffer | 20 MB |
-| Use RTP/UDP ports | Off: cambridge only offers TCP |
+| Use RTP/UDP ports | Off: cam2stream only offers TCP |
 | Send RTSP keep-alives | Off |
 | Use RTSP/stream timecode | On |
 | Skip initial MAC, HTTP, DNS reachability tests | On |
-| ONVIF options (refresh profiles, trigger events) | Off: cambridge has no ONVIF |
+| ONVIF options (refresh profiles, trigger events) | Off: cam2stream has no ONVIF |
 
 Tested with Blue Iris and these values.
 
 ## When nothing shows up
 
-All messages are in `cambridge.log` in the data folder (Windows: next to `cambridge.py`,
+All messages are in `cam2stream.log` in the data folder (Windows: next to `cam2stream.py`,
 Docker: `docker compose logs`).
 
-- **No picture at all in Blue Iris:** is cambridge running, and does the address end with
+- **No picture at all in Blue Iris:** is cam2stream running, and does the address end with
   the camera's `name`? The log shows "address for Blue Iris" for every camera. From another
   PC `rtsp_listen` has to be `"0.0.0.0"`.
 - **Only black, no clips (FTP):** does an upload arrive in `ftp_upload`? If not, check the

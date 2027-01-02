@@ -1,4 +1,4 @@
-"""Shared helpers for the cambridge tests."""
+"""Shared helpers for the cam2stream tests."""
 import logging
 import os
 import shutil
@@ -13,7 +13,7 @@ REPO_DIR = PROGRAM_DIR.parent
 sys.path.insert(0, str(PROGRAM_DIR))
 sys.dont_write_bytecode = True
 
-import cambridge  # noqa: E402
+import cam2stream  # noqa: E402
 
 EXE = ".exe" if os.name == "nt" else ""
 
@@ -28,11 +28,11 @@ def find_binary(env_name, repo_path, name):
     return shutil.which(name)
 
 
-FFMPEG = find_binary("CAMBRIDGE_FFMPEG", f"win/ffmpeg/bin/ffmpeg{EXE}", "ffmpeg")
-MEDIAMTX = find_binary("CAMBRIDGE_MEDIAMTX", f"win/mediamtx/mediamtx{EXE}", "mediamtx")
+FFMPEG = find_binary("CAM2STREAM_FFMPEG", f"win/ffmpeg/bin/ffmpeg{EXE}", "ffmpeg")
+MEDIAMTX = find_binary("CAM2STREAM_MEDIAMTX", f"win/mediamtx/mediamtx{EXE}", "mediamtx")
 needs_binaries = unittest.skipUnless(
     FFMPEG and MEDIAMTX,
-    "ffmpeg or mediamtx not found (set CAMBRIDGE_FFMPEG / CAMBRIDGE_MEDIAMTX)")
+    "ffmpeg or mediamtx not found (set CAM2STREAM_FFMPEG / CAM2STREAM_MEDIAMTX)")
 
 
 class LogCapture(logging.Handler):
@@ -41,7 +41,7 @@ class LogCapture(logging.Handler):
     def __init__(self):
         super().__init__()
         self.lines = []
-        self.setFormatter(cambridge.HideSecrets("%(message)s"))
+        self.setFormatter(cam2stream.HideSecrets("%(message)s"))
 
     def emit(self, record):
         self.lines.append(self.format(record))
@@ -63,24 +63,24 @@ class ProgramTest(unittest.TestCase):
     """A fresh data folder and log capture per test; global state is put back afterwards."""
 
     def setUp(self):
-        self.folder = Path(tempfile.mkdtemp(prefix="cambridge_test_"))
-        self.saved = (cambridge.DATA_DIR, cambridge.FFMPEG, cambridge.FFPROBE,
-                      cambridge.HideSecrets.secrets)
-        cambridge.DATA_DIR = self.folder
+        self.folder = Path(tempfile.mkdtemp(prefix="cam2stream_test_"))
+        self.saved = (cam2stream.DATA_DIR, cam2stream.FFMPEG, cam2stream.FFPROBE,
+                      cam2stream.HideSecrets.secrets)
+        cam2stream.DATA_DIR = self.folder
         self.log = LogCapture()
-        logger = logging.getLogger(cambridge.NAME)
+        logger = logging.getLogger(cam2stream.NAME)
         logger.addHandler(self.log)
         logger.setLevel(logging.INFO)
         # cleanups run last to first: this one after those the tests add (e.g. stopping the program)
         self.addCleanup(self.restore)
 
     def restore(self):
-        logging.getLogger(cambridge.NAME).removeHandler(self.log)
-        (cambridge.DATA_DIR, cambridge.FFMPEG, cambridge.FFPROBE,
-         cambridge.HideSecrets.secrets) = self.saved
+        logging.getLogger(cam2stream.NAME).removeHandler(self.log)
+        (cam2stream.DATA_DIR, cam2stream.FFMPEG, cam2stream.FFPROBE,
+         cam2stream.HideSecrets.secrets) = self.saved
         shutil.rmtree(self.folder, ignore_errors=True)
 
-    def write_config(self, text, name="cambridge.toml"):
+    def write_config(self, text, name="cam2stream.toml"):
         path = self.folder / name
         path.write_text(text, encoding="utf-8")
         return path
@@ -92,18 +92,17 @@ class ProgramTest(unittest.TestCase):
         self.assertIn(text, str(caught.exception.code))
 
 
-def camera_toml(name="cam", upload_type="ftp", block="", width=640, height=360):
+def camera_toml(name="cam", upload_type="ftp", block="", head='vendor = "reolink"'):
+    """head: further lines directly in [[camera]], before the blocks."""
     return f'''
 [[camera]]
 name = "{name}"
-width = {width}
-height = {height}
-fps = 15
-codec = "h264"
 black_seconds = 5
 upload_type = "{upload_type}"
+{head}
 {block}
 '''
 
 
-FTP_BLOCK = '[camera.ftp]\nmatch = "Cam_"\ngap_seconds = 1\n'
+PICTURE = 'width = 640\nheight = 360\nfps = 15\ncodec = "h264"\n'
+FTP_BLOCK = f'[camera.ftp]\n{PICTURE}match = "Cam_"\ngap_seconds = 1\n'
