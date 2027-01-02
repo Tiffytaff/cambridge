@@ -1,6 +1,6 @@
-# Only cambridge/ is needed for the image (see docker/Dockerfile)
+# Only cam2stream/ is needed for the image (see docker/Dockerfile)
 *
-!cambridge/cambridge.py
-!cambridge/reolink.py
-!cambridge/cambridge.example.toml
-!cambridge/requirements.txt
+!cam2stream/cam2stream.py
+!cam2stream/reolink.py
+!cam2stream/cam2stream.example.toml
+!cam2stream/requirements.txt

@@ -1,6 +1,6 @@
-# Configuration for cambridge: FTP clips and live streams in one program.
-# Copy to cambridge.toml (that one is not in Git).
-# Relative paths count from the data folder (--data, default: folder of cambridge.py).
+# Configuration for cam2stream: FTP clips and live streams in one program.
+# Copy to cam2stream.toml (that one is not in Git).
+# Relative paths count from the data folder (--data, default: folder of cam2stream.py).
 #
 # Each [[camera]] entry is one camera in Blue Iris and has ONE source:
 # upload_type = "ftp" or "rtsp". Only the block of that source ([camera.ftp] or
@@ -14,7 +14,7 @@
 # All times are per camera in the [camera.rtsp] block; 0 switches the function off.
 
 [global]
-log = "cambridge.log"          # all messages, at most 5 files of 5 MB each
+log = "cam2stream.log"         # all messages, at most 5 files of 5 MB each
 keep_days = 14                 # older files in upload_dir are deleted (0 = never)
 ffmpeg = "ffmpeg/bin/ffmpeg.exe"   # ffprobe in the same folder; just "ffmpeg" = in the search path (PATH)
 rtsp_listen = "127.0.0.1"      # "0.0.0.0" = other PCs on the network may connect too (no password!)
@@ -31,7 +31,7 @@ upload_dir = "ftp_upload"
 # password_env = "CAM_FTP_PWD"
 
 # Optional: further MediaMTX parameters (https://mediamtx.org). Each entry replaces our
-# default of the same name in mediamtx.generated.yml; cambridge makes the camera paths.
+# default of the same name in mediamtx.generated.yml; cam2stream makes the camera paths.
 # Defaults: logLevel "info", writeQueueSize 4096, rtspTransports ["tcp"], rtspAddress from
 # rtsp_listen/rtsp_port. Environment variables MTX_<NAME> (e.g. MTX_LOGLEVEL) work as well.
 # [mediamtx]
@@ -46,8 +46,8 @@ test_tone = false              # true = beep in the black picture, only to test 
 # Per camera:
 #   name          = unique, part of the address and of the black file's name
 #   enabled       = false switches off the whole entry
-#   vendor        = brand of the camera, only used for "rtsp": "reolink" (default, the only one
-#                   so far). FTP works with any brand and ignores it
+#   vendor        = brand of the camera, required for "rtsp": "reolink" (the only one so far).
+#                   FTP works with any brand and ignores it
 #   upload_type   = "ftp" or "rtsp"
 #   black_seconds = length of the black file (does not delay the clip)
 #

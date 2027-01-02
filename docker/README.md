@@ -1,37 +1,37 @@
-# cambridge in Docker
+# cam2stream in Docker
 
 One container: the program, ffmpeg (from the image `mwader/static-ffmpeg`) and MediaMTX (from
-the official image `bluenviron/mediamtx`). cambridge starts MediaMTX itself and writes its config and the black
+the official image `bluenviron/mediamtx`). cam2stream starts MediaMTX itself and writes its config and the black
 pictures beforehand. No icon next to the clock, all messages in `docker compose logs`.
 The image is built on your own system, so arm64 works too (Raspberry Pi, NAS).
 
 | In the container | Contents |
 |---|---|
-| `/config/cambridge.toml` | settings, mounted from the system (read only): the folder `config/` |
-| `/data` | volume `cambridge-data`: `ftp_upload`, `black_*.mp4`, `mediamtx.generated.yml`, log |
+| `/config/cam2stream.toml` | settings, mounted from the system (read only): the folder `config/` |
+| `/data` | volume `cam2stream-data`: `ftp_upload`, `black_*.mp4`, `mediamtx.generated.yml`, log |
 
 ## Setup
 
-1. Download `cambridge-docker-<version>.zip` from the
-   [releases page](https://github.com/Tiffytaff/cambridge/releases/latest) and unpack it. It contains the
-   folder `cambridge` with the program (`cambridge/`) and this folder (`docker/`: Dockerfile,
+1. Download `cam2stream-docker-<version>.zip` from the
+   [releases page](https://github.com/Tiffytaff/cam2stream/releases/latest) and unpack it. It contains the
+   folder `cam2stream` with the program (`cam2stream/`) and this folder (`docker/`: Dockerfile,
    `docker-compose.yml`, `.env.example`, these instructions). Everything else happens in
    the folder `docker/`.
 2. Create the settings:
-   `mkdir config && cp ../cambridge/cambridge.example.toml config/cambridge.toml`
-3. Change these in `config/cambridge.toml` for Docker:
+   `mkdir config && cp ../cam2stream/cam2stream.example.toml config/cam2stream.toml`
+3. Change these in `config/cam2stream.toml` for Docker:
    ```toml
    ffmpeg = "ffmpeg"              # from the image
    mediamtx_exe = "mediamtx"      # from the image
    rtsp_listen = "0.0.0.0"        # otherwise the port cannot be reached from outside
    ```
 4. Create the environment: `cp .env.example .env` and fill in:
-   - `CAMBRIDGE_HOST_ADDRESS`: the IP of the Docker host as the cameras reach it. Cameras
+   - `CAM2STREAM_HOST_ADDRESS`: the IP of the Docker host as the cameras reach it. Cameras
      upload in passive FTP mode (PASV), where the server names this address for the data;
      without it, that would be the internal Docker address and the uploads hang.
    - the passwords, one line per name from `password_env` (e.g. `REOLINK_CAM_PWD=...`).
      A new name must also be listed in `docker-compose.yml` under `environment`. With FTP
-     cameras only, `REOLINK_CAM_PWD` can stay empty; cambridge reports a missing password
+     cameras only, `REOLINK_CAM_PWD` can stay empty; cam2stream reports a missing password
      for the cameras that need it.
 
    Environment variables of the system take precedence over `.env`: if `REOLINK_CAM_PWD` is
@@ -41,8 +41,8 @@ The image is built on your own system, so arm64 works too (Raspberry Pi, NAS).
 
 In Blue Iris: `rtsp://<docker-host>:8554/<name>`. In the hub/camera as FTP target:
 `<docker-host>`, port 2121. The line "address for Blue Iris on another PC" in the log shows
-`CAMBRIDGE_HOST_ADDRESS`. Settings, Blue Iris and what to check when nothing shows up:
-[setup in detail](https://github.com/Tiffytaff/cambridge/blob/main/docs/setup.md).
+`CAM2STREAM_HOST_ADDRESS`. Settings, Blue Iris and what to check when nothing shows up:
+[setup in detail](https://github.com/Tiffytaff/cam2stream/blob/main/docs/setup.md).
 
 ## Operation
 
@@ -50,14 +50,14 @@ In Blue Iris: `rtsp://<docker-host>:8554/<name>`. In the hub/camera as FTP targe
   (after changes to `.env`: `docker compose up -d`)
 - Update: unpack the new zip over the old folder (`config/` and `.env` stay),
   then `docker compose up -d --build`
-- Stop: `docker compose down`. cambridge logs out of the hub cleanly (SIGTERM).
-- Look at the data: `docker compose exec cambridge ls -l /data`
+- Stop: `docker compose down`. cam2stream logs out of the hub cleanly (SIGTERM).
+- Look at the data: `docker compose exec cam2stream ls -l /data`
 
 ## Network
 
 The default is port mapping (8554, 2121, 30000-30010). On Linux the host network works too:
 switch on `network_mode: host` in `docker-compose.yml` and remove `ports`.
-`CAMBRIDGE_HOST_ADDRESS` does no harm then (it is the same address). With Docker Desktop
+`CAM2STREAM_HOST_ADDRESS` does no harm then (it is the same address). With Docker Desktop
 (Windows, Mac) from version 4.34 as an option (Settings → Resources → Network → "Enable host
 networking", sign-in to Docker required), untested.
 For other ports, change them in the toml and in `ports` alike.

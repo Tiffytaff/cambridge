@@ -1,4 +1,4 @@
-"""Icon next to the clock for cambridge (Windows only).
+"""Icon next to the clock for cam2stream (Windows only).
 
 The console is hidden at start. A click on the icon shows or hides it.
 Needs a classic console window, so start.bat uses conhost.exe.

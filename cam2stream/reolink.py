@@ -1,13 +1,13 @@
 """Reolink: events and live stream of cameras on a Home Hub or NVR, or of cameras with RTSP.
 
-What cambridge.py uses from a vendor module (see VENDORS there):
+What cam2stream.py uses from a vendor module (see VENDORS there):
   FIELDS        per upload_type the keys of the block [camera.<upload_type>] and their defaults
                 (None = has to be there); 'password_env' and 'types' are required in every list
   set_up        puts the values of the block into the camera entry
   stream_url    address ffmpeg reads the live stream from
   watchers      coroutines that run until quit_requested is set and report the events:
                 clips.update(active, new) and clips.wake(active)
-This module must not import cambridge.py: that one is running as the main program.
+This module must not import cam2stream.py: that one is running as the main program.
 """
 import asyncio
 import logging
@@ -25,7 +25,7 @@ FIELDS = {
 
 
 def log(text, name=None):
-    logging.getLogger("cambridge").info(f"{name}: {text}" if name else text)
+    logging.getLogger("cam2stream").info(f"{name}: {text}" if name else text)
 
 
 def set_up(camera, block):

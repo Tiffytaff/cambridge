@@ -16,7 +16,7 @@ import types
 import unittest
 from unittest import mock
 
-from helpers import FFMPEG, FTP_BLOCK, MEDIAMTX, ProgramTest, camera_toml, cambridge, needs_binaries
+from helpers import FFMPEG, FTP_BLOCK, MEDIAMTX, PICTURE, ProgramTest, camera_toml, cam2stream, needs_binaries
 
 RTSP_PORT, FTP_PORT, HUB_PORT = 8591, 2191, 8599
 
@@ -42,7 +42,7 @@ noise = 0
 def make_clip(path, seconds=3):
     subprocess.run([FFMPEG, "-loglevel", "error", "-y",
                     "-f", "lavfi", "-i", "testsrc=size=640x360:rate=15",
-                    "-f", "lavfi", "-i", f"sine=sample_rate={cambridge.AUDIO_RATE}",
+                    "-f", "lavfi", "-i", f"sine=sample_rate={cam2stream.AUDIO_RATE}",
                     "-t", str(seconds), "-c:v", "libx264", "-pix_fmt", "yuv420p",
                     "-c:a", "aac", "-ac", "1", str(path)], check=True)
 
@@ -51,13 +51,13 @@ class BridgeTest(ProgramTest):
     """Runs run_bridge in its own thread, like the program does in the main thread."""
 
     def start_bridge(self, config):
-        cambridge.prepare(config)
+        cam2stream.prepare(config)
         self.quit = threading.Event()
         self.failure = None
 
         def run():
             try:
-                asyncio.run(cambridge.run_bridge(config, self.quit))
+                asyncio.run(cam2stream.run_bridge(config, self.quit))
             except BaseException as error:     # shown by the test
                 self.failure = error
 
@@ -81,15 +81,15 @@ class BridgeTest(ProgramTest):
 class FtpPath(BridgeTest):
 
     def test_clip_with_login(self):
-        text = global_toml().replace("[ftp]", '[ftp]\nuser = "cam"\npassword_env = "CAMBRIDGE_TEST_FTP"')
-        with mock.patch.dict(os.environ, {"CAMBRIDGE_TEST_FTP": "secret"}):
-            config = cambridge.load_config(self.write_config(text + camera_toml(block=FTP_BLOCK)))
-        host = mock.patch.dict(os.environ, {cambridge.HOST_ADDRESS_ENV: "127.0.0.1"})
+        text = global_toml().replace("[ftp]", '[ftp]\nuser = "cam"\npassword_env = "CAM2STREAM_TEST_FTP"')
+        with mock.patch.dict(os.environ, {"CAM2STREAM_TEST_FTP": "secret"}):
+            config = cam2stream.load_config(self.write_config(text + camera_toml(block=FTP_BLOCK)))
+        host = mock.patch.dict(os.environ, {cam2stream.HOST_ADDRESS_ENV: "127.0.0.1"})
         host.start()
         self.addCleanup(host.stop)
         self.start_bridge(config)
         self.expect("FTP login: cam", 1)
-        self.expect("FTP passive mode answers with 127.0.0.1 (CAMBRIDGE_HOST_ADDRESS)", 1)
+        self.expect("FTP passive mode answers with 127.0.0.1 (CAM2STREAM_HOST_ADDRESS)", 1)
         self.expect(f"address for Blue Iris on another PC: rtsp://127.0.0.1:{RTSP_PORT}/cam", 1)
         clip = self.folder / "Cam_00_test.mp4"
         make_clip(clip)
@@ -168,7 +168,7 @@ class FakeHub:
     def fire(cls, events):
         """Like a push of the hub: new event state, callback in the program's loop."""
         cls.events = set(events)
-        cls.loop.call_soon_threadsafe(cls.callbacks[cambridge.reolink.EVENT_PUSH])
+        cls.loop.call_soon_threadsafe(cls.callbacks[cam2stream.reolink.EVENT_PUSH])
 
 
 @needs_binaries
@@ -203,24 +203,24 @@ class StreamPath(BridgeTest):
         """The camera stream: a test picture with sound on the hub."""
         self.processes.append(subprocess.Popen([
             FFMPEG, "-loglevel", "error", "-re", "-f", "lavfi", "-i", "testsrc=size=640x360:rate=15",
-            "-re", "-f", "lavfi", "-i", f"sine=sample_rate={cambridge.AUDIO_RATE}", "-t", "30",
+            "-re", "-f", "lavfi", "-i", f"sine=sample_rate={cam2stream.AUDIO_RATE}", "-t", "30",
             "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-g", "15", "-bf", "0",
             "-c:a", "aac", "-ac", "1", "-f", "rtsp", "-rtsp_transport", "tcp",
             f"rtsp://127.0.0.1:{HUB_PORT}/live"]))
 
     def test_event_sends_stream(self):
         block = f'''[camera.rtsp]
-ip = "127.0.0.1"
+{PICTURE}ip = "127.0.0.1"
 user = "admin"
-password_env = "CAMBRIDGE_TEST_PWD"
+password_env = "CAM2STREAM_TEST_PWD"
 channel = 1
 path = "/live"
 port = {HUB_PORT}
 buffer_seconds = 6
 follow_seconds = 3
 '''
-        with mock.patch.dict(os.environ, {"CAMBRIDGE_TEST_PWD": "p@ss"}):
-            config = cambridge.load_config(self.write_config(
+        with mock.patch.dict(os.environ, {"CAM2STREAM_TEST_PWD": "p@ss"}):
+            config = cam2stream.load_config(self.write_config(
                 global_toml() + camera_toml(upload_type="rtsp", block=block)))
         self.start_camera_server()
         self.start_bridge(config)

@@ -4,12 +4,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from helpers import FTP_BLOCK, PROGRAM_DIR, ProgramTest, camera_toml, cambridge
+from helpers import FTP_BLOCK, PICTURE, PROGRAM_DIR, ProgramTest, camera_toml, cam2stream
 
-RTSP_BLOCK = '''[camera.rtsp]
-ip = "192.0.2.1"
+RTSP_BLOCK = f'''[camera.rtsp]
+{PICTURE}ip = "192.0.2.1"
 user = "admin"
-password_env = "CAMBRIDGE_TEST_PWD"
+password_env = "CAM2STREAM_TEST_PWD"
 channel = 1
 path = "/Preview_02_main"
 '''
@@ -20,7 +20,7 @@ class Settings(ProgramTest):
     def test_example_settings_load(self):
         """The example in the repository must always be valid."""
         with mock.patch.dict(os.environ, {"REOLINK_CAM_PWD": "x"}):
-            config = cambridge.load_config(PROGRAM_DIR / "cambridge.example.toml")
+            config = cam2stream.load_config(PROGRAM_DIR / "cam2stream.example.toml")
         names = [c["name"] for c in config["camera"]]
         self.assertEqual(len(names), len(set(names)))
         for camera in config["camera"]:
@@ -32,11 +32,11 @@ class Settings(ProgramTest):
     def test_bom_is_ignored(self):
         path = self.write_config(camera_toml(block=FTP_BLOCK))
         path.write_bytes(b"\xef\xbb\xbf" + path.read_bytes())
-        config = cambridge.load_config(path)
+        config = cam2stream.load_config(path)
         self.assertEqual(config["camera"][0]["name"], "cam")
 
     def test_ftp_camera(self):
-        config = cambridge.load_config(self.write_config(camera_toml(block=FTP_BLOCK)))
+        config = cam2stream.load_config(self.write_config(camera_toml(block=FTP_BLOCK)))
         camera = config["camera"][0]
         self.assertEqual(camera["match"], "Cam_")
         self.assertEqual(camera["gap_seconds"], 1)
@@ -44,8 +44,8 @@ class Settings(ProgramTest):
         self.assertEqual(camera["url"], "rtsp://127.0.0.1:8554/cam")
 
     def test_rtsp_camera(self):
-        with mock.patch.dict(os.environ, {"CAMBRIDGE_TEST_PWD": "p@ss word"}):
-            config = cambridge.load_config(self.write_config(
+        with mock.patch.dict(os.environ, {"CAM2STREAM_TEST_PWD": "p@ss word"}):
+            config = cam2stream.load_config(self.write_config(
                 camera_toml(upload_type="rtsp", block=RTSP_BLOCK + "follow_seconds = 0\n")))
         camera = config["camera"][0]
         self.assertEqual(camera["password"], "p@ss word")
@@ -55,56 +55,51 @@ class Settings(ProgramTest):
         self.assertEqual(camera["times"]["follow_seconds"], 0)
         self.assertEqual(camera["times"]["buffer_seconds"], 6)
         # the password is hidden plain and URL-encoded
-        self.assertIn("p@ss word", cambridge.HideSecrets.secrets)
-        self.assertIn("p%40ss%20word", cambridge.HideSecrets.secrets)
+        self.assertIn("p@ss word", cam2stream.HideSecrets.secrets)
+        self.assertIn("p%40ss%20word", cam2stream.HideSecrets.secrets)
 
     def test_picture_in_the_block(self):
-        """width, height, fps, codec: in the block (goes first) or in [[camera]] as up to v0.2."""
-        block = FTP_BLOCK + 'width = 2048\nheight = 2048\nfps = 10\ncodec = "h265"\n'
-        camera = cambridge.load_config(self.write_config(camera_toml(block=block)))["camera"][0]
+        """width, height, fps, codec come from the block of the source."""
+        block = FTP_BLOCK.replace(PICTURE, 'width = 2048\nheight = 2048\nfps = 10\ncodec = "h265"\n')
+        camera = cam2stream.load_config(self.write_config(camera_toml(block=block)))["camera"][0]
         self.assertEqual([camera[k] for k in ("width", "height", "fps", "codec")], [2048, 2048, 10, "h265"])
-        text = f'[[camera]]\nname = "cam"\nupload_type = "ftp"\n{block}'
-        self.assertEqual(cambridge.load_config(self.write_config(text))["camera"][0]["width"], 2048)
-        camera = cambridge.load_config(self.write_config(camera_toml(block=FTP_BLOCK)))["camera"][0]
-        self.assertEqual([camera[k] for k in ("width", "height", "fps", "codec")], [640, 360, 15, "h264"])
 
     def test_picture_of_the_unused_block_is_ignored(self):
-        block = FTP_BLOCK + RTSP_BLOCK + "width = 1\n"
-        camera = cambridge.load_config(self.write_config(camera_toml(block=block)))["camera"][0]
+        block = FTP_BLOCK + RTSP_BLOCK.replace("width = 640", "width = 1")
+        camera = cam2stream.load_config(self.write_config(camera_toml(block=block)))["camera"][0]
         self.assertEqual(camera["width"], 640)
 
-    def test_vendor(self):
-        """Default is reolink; uploads work with any brand."""
-        camera = cambridge.load_config(self.write_config(camera_toml(block=FTP_BLOCK)))["camera"][0]
-        self.assertEqual(camera["vendor"], "reolink")
-        cambridge.load_config(self.write_config(camera_toml(block='vendor = "other"\n' + FTP_BLOCK)))
+    def test_ftp_needs_no_vendor(self):
+        """Uploads work with any brand."""
+        for head in ("", 'vendor = "other"'):
+            cam2stream.load_config(self.write_config(camera_toml(block=FTP_BLOCK, head=head)))
 
     def test_stream_address(self):
-        with mock.patch.dict(os.environ, {"CAMBRIDGE_TEST_PWD": "p@ss word"}):
-            camera = cambridge.load_config(self.write_config(
+        with mock.patch.dict(os.environ, {"CAM2STREAM_TEST_PWD": "p@ss word"}):
+            camera = cam2stream.load_config(self.write_config(
                 camera_toml(upload_type="rtsp", block=RTSP_BLOCK)))["camera"][0]
-        self.assertEqual(cambridge.reolink.stream_url(camera),
+        self.assertEqual(cam2stream.reolink.stream_url(camera),
                          "rtsp://admin:p%40ss%20word@192.0.2.1:554/Preview_02_main")
 
     def test_unused_block_is_ignored(self):
         block = FTP_BLOCK + RTSP_BLOCK.replace("password_env", "#")   # broken, but not used
-        config = cambridge.load_config(self.write_config(camera_toml(block=block)))
+        config = cam2stream.load_config(self.write_config(camera_toml(block=block)))
         self.assertNotIn("rtsp", config["camera"][0])
 
     def test_disabled_camera_is_left_out(self):
         text = camera_toml(block=FTP_BLOCK) + camera_toml(
             name="off", block="enabled = false\n" + FTP_BLOCK)
-        config = cambridge.load_config(self.write_config(text))
+        config = cam2stream.load_config(self.write_config(text))
         self.assertEqual([c["name"] for c in config["camera"]], ["cam"])
 
 
 class SettingErrors(ProgramTest):
 
     def check(self, text, message):
-        self.assertExits(message, cambridge.load_config, self.write_config(text))
+        self.assertExits(message, cam2stream.load_config, self.write_config(text))
 
     def test_missing_file(self):
-        self.assertExits("is missing", cambridge.load_config, self.folder / "nothing.toml")
+        self.assertExits("is missing", cam2stream.load_config, self.folder / "nothing.toml")
 
     def test_no_camera(self):
         self.check("[global]\n", "no enabled camera")
@@ -119,69 +114,73 @@ class SettingErrors(ProgramTest):
         self.check(camera_toml(upload_type="both", block=FTP_BLOCK), "upload_type must be")
 
     def test_unknown_vendor(self):
-        self.check(camera_toml(upload_type="rtsp", block='vendor = "other"\n' + RTSP_BLOCK), "vendor must be")
+        for head in ("", 'vendor = "other"'):
+            self.check(camera_toml(upload_type="rtsp", block=RTSP_BLOCK, head=head), "vendor must be")
 
     def test_upload_type_not_of_this_vendor(self):
         other = mock.Mock(FIELDS={"direct": {}})
-        with mock.patch.dict(cambridge.VENDORS, {"other": other}):
-            self.check(camera_toml(upload_type="rtsp", block='vendor = "other"\n' + RTSP_BLOCK),
+        with mock.patch.dict(cam2stream.VENDORS, {"other": other}):
+            self.check(camera_toml(upload_type="rtsp", block=RTSP_BLOCK, head='vendor = "other"'),
                        "does not work with vendor")
 
     def test_picture_missing(self):
-        self.check(f'[[camera]]\nname = "cam"\nupload_type = "ftp"\n{FTP_BLOCK}',
-                   "'width' is missing in [camera.ftp]")
+        self.check(camera_toml(block=FTP_BLOCK.replace("width", "#")), "[camera.ftp] needs 'width'")
+
+    def test_picture_outside_the_block(self):
+        """Up to v0.3 the picture could be directly in [[camera]]."""
+        self.check(camera_toml(block=FTP_BLOCK, head="width = 640"), "'width' belongs in [camera.ftp]")
 
     def test_bad_codec(self):
-        self.check(camera_toml(block=FTP_BLOCK + 'codec = "mjpeg"\n'), "codec must be")
+        self.check(camera_toml(block=FTP_BLOCK.replace("h264", "mjpeg")), "codec must be")
 
     def test_block_missing(self):
         self.check(camera_toml(upload_type="rtsp", block=FTP_BLOCK), "[camera.rtsp] is missing")
 
     def test_ftp_without_match(self):
-        self.check(camera_toml(block="[camera.ftp]\ngap_seconds = 1\n"), "needs 'match'")
+        self.check(camera_toml(block=FTP_BLOCK.replace("match", "#")), "needs 'match'")
 
     def test_rtsp_without_ip(self):
-        with mock.patch.dict(os.environ, {"CAMBRIDGE_TEST_PWD": "x"}):
+        with mock.patch.dict(os.environ, {"CAM2STREAM_TEST_PWD": "x"}):
             self.check(camera_toml(upload_type="rtsp", block=RTSP_BLOCK.replace("ip =", "#")),
                        "needs 'ip'")
 
     def test_rtsp_password_not_set(self):
-        with mock.patch.dict(os.environ, {"CAMBRIDGE_TEST_PWD": ""}):
-            self.check(camera_toml(upload_type="rtsp", block=RTSP_BLOCK), "CAMBRIDGE_TEST_PWD is empty")
+        with mock.patch.dict(os.environ, {"CAM2STREAM_TEST_PWD": ""}):
+            self.check(camera_toml(upload_type="rtsp", block=RTSP_BLOCK), "CAM2STREAM_TEST_PWD is empty")
 
 
 class FtpLogin(ProgramTest):
 
     def test_default_is_anonymous(self):
-        config = cambridge.load_config(self.write_config(camera_toml(block=FTP_BLOCK)))
+        config = cam2stream.load_config(self.write_config(camera_toml(block=FTP_BLOCK)))
         self.assertEqual(config["ftp"]["user"], "anonymous")
         self.assertNotIn("password", config["ftp"])
 
     def test_user_with_password(self):
-        text = '[ftp]\nuser = "cam"\npassword_env = "CAMBRIDGE_TEST_FTP"\n' + camera_toml(block=FTP_BLOCK)
-        with mock.patch.dict(os.environ, {"CAMBRIDGE_TEST_FTP": "secret"}):
-            config = cambridge.load_config(self.write_config(text))
+        text = '[ftp]\nuser = "cam"\npassword_env = "CAM2STREAM_TEST_FTP"\n' + camera_toml(block=FTP_BLOCK)
+        with mock.patch.dict(os.environ, {"CAM2STREAM_TEST_FTP": "secret"}):
+            config = cam2stream.load_config(self.write_config(text))
         self.assertEqual(config["ftp"]["password"], "secret")
-        self.assertIn("secret", cambridge.HideSecrets.secrets)
+        self.assertIn("secret", cam2stream.HideSecrets.secrets)
 
     def test_user_without_password_env(self):
         text = '[ftp]\nuser = "cam"\n' + camera_toml(block=FTP_BLOCK)
-        self.assertExits("needs 'password_env'", cambridge.load_config, self.write_config(text))
+        self.assertExits("needs 'password_env'", cam2stream.load_config, self.write_config(text))
 
     def test_user_password_not_set(self):
-        text = '[ftp]\nuser = "cam"\npassword_env = "CAMBRIDGE_TEST_FTP"\n' + camera_toml(block=FTP_BLOCK)
-        with mock.patch.dict(os.environ, {"CAMBRIDGE_TEST_FTP": ""}):
-            self.assertExits("CAMBRIDGE_TEST_FTP is empty", cambridge.load_config, self.write_config(text))
+        text = '[ftp]\nuser = "cam"\npassword_env = "CAM2STREAM_TEST_FTP"\n' + camera_toml(block=FTP_BLOCK)
+        with mock.patch.dict(os.environ, {"CAM2STREAM_TEST_FTP": ""}):
+            self.assertExits("CAM2STREAM_TEST_FTP is empty", cam2stream.load_config, self.write_config(text))
 
 
 class MediamtxConfig(ProgramTest):
 
     def cameras(self):
-        return cambridge.load_config(self.write_config(
+        return cam2stream.load_config(self.write_config(
             camera_toml(block=FTP_BLOCK) + camera_toml(name="cam2", block=FTP_BLOCK)))["camera"]
 
     def test_defaults_and_paths(self):
-        text = cambridge.write_mediamtx_config(self.cameras(), "127.0.0.1", 8554, {}).read_text()
+        text = cam2stream.write_mediamtx_config(self.cameras(), "127.0.0.1", 8554, {}).read_text()
         self.assertIn('rtspAddress: "127.0.0.1:8554"', text)
         self.assertIn("writeQueueSize: 4096", text)
         self.assertIn("  cam2:\n    source: publisher\n    alwaysAvailable: true\n"
@@ -190,7 +189,7 @@ class MediamtxConfig(ProgramTest):
 
     def test_extra_replaces_default(self):
         extra = {"logLevel": "debug", "writeQueueSize": 8192, "readTimeout": "20s"}
-        text = cambridge.write_mediamtx_config(self.cameras(), "0.0.0.0", 8554, extra).read_text()
+        text = cam2stream.write_mediamtx_config(self.cameras(), "0.0.0.0", 8554, extra).read_text()
         keys = [line.split(":")[0] for line in text.splitlines() if line and line[0].isalpha()]
         self.assertEqual(len(keys), len(set(keys)), "a key appears twice")
         self.assertIn('logLevel: "debug"', text)
@@ -198,30 +197,30 @@ class MediamtxConfig(ProgramTest):
         self.assertIn('readTimeout: "20s"', text)
 
     def test_paths_not_allowed(self):
-        self.assertExits("'paths' is made by cambridge",
-                         cambridge.write_mediamtx_config, self.cameras(), "127.0.0.1", 8554, {"paths": {}})
+        self.assertExits("'paths' is made by cam2stream",
+                         cam2stream.write_mediamtx_config, self.cameras(), "127.0.0.1", 8554, {"paths": {}})
 
 
 class Helpers(ProgramTest):
 
     def test_hide_secrets(self):
-        cambridge.HideSecrets.secrets = ("geheim", "ge%40heim")
-        cambridge.log("rtsp://admin:ge%40heim@hub geheim")
+        cam2stream.HideSecrets.secrets = ("geheim", "ge%40heim")
+        cam2stream.log("rtsp://admin:ge%40heim@hub geheim")
         self.assertEqual(self.log.lines[-1], "rtsp://admin:***@hub ***")
 
     def test_find_camera(self):
         cameras = [{"name": "m2", "match": "Magic 2_"}, {"name": "k", "match": "Klingel_"}]
-        self.assertEqual(cambridge.find_camera("magic 2_01_Hub_1.mp4", cameras)["name"], "m2")
-        self.assertEqual(cambridge.find_camera("Klingel_00_1.mp4", cameras)["name"], "k")
-        self.assertIsNone(cambridge.find_camera("Magic 1_00_Hub_1.mp4", cameras))
+        self.assertEqual(cam2stream.find_camera("magic 2_01_Hub_1.mp4", cameras)["name"], "m2")
+        self.assertEqual(cam2stream.find_camera("Klingel_00_1.mp4", cameras)["name"], "k")
+        self.assertIsNone(cam2stream.find_camera("Magic 1_00_Hub_1.mp4", cameras))
 
     def test_cleanup_never_deletes_data_folder(self):
-        self.assertExits("must not be", cambridge.start_cleanup, self.folder.parent, 14)
-        self.assertExits("must not be", cambridge.start_cleanup, self.folder, 14)
+        self.assertExits("must not be", cam2stream.start_cleanup, self.folder.parent, 14)
+        self.assertExits("must not be", cam2stream.start_cleanup, self.folder, 14)
 
     def test_ffmpeg_missing(self):
         config = {"global": {"ffmpeg": "nothing/ffmpeg.exe"}}
-        self.assertExits("ffmpeg not found", cambridge.prepare, config)
+        self.assertExits("ffmpeg not found", cam2stream.prepare, config)
 
     def test_ffmpeg_from_path(self):
         exe = ".exe" if os.name == "nt" else ""
@@ -231,9 +230,9 @@ class Helpers(ProgramTest):
             (tools / (name + exe)).write_bytes(b"")
             (tools / (name + exe)).chmod(0o755)
         with mock.patch.dict(os.environ, {"PATH": str(tools)}):
-            cambridge.prepare({"global": {"ffmpeg": "ffmpeg"}})
-        self.assertEqual(Path(cambridge.FFMPEG), tools / ("ffmpeg" + exe))
-        self.assertEqual(Path(cambridge.FFPROBE), tools / ("ffprobe" + exe))
+            cam2stream.prepare({"global": {"ffmpeg": "ffmpeg"}})
+        self.assertEqual(Path(cam2stream.FFMPEG), tools / ("ffmpeg" + exe))
+        self.assertEqual(Path(cam2stream.FFPROBE), tools / ("ffprobe" + exe))
 
     def test_mediamtx_from_path(self):
         exe = ".exe" if os.name == "nt" else ""
@@ -242,8 +241,8 @@ class Helpers(ProgramTest):
         (tools / ("mediamtx" + exe)).write_bytes(b"")
         (tools / ("mediamtx" + exe)).chmod(0o755)
         with mock.patch.dict(os.environ, {"PATH": str(tools)}):
-            self.assertEqual(cambridge.find_program("mediamtx", "MediaMTX"), tools / ("mediamtx" + exe))
-        self.assertExits("MediaMTX not found", cambridge.find_program, "mediamtx/none.exe", "MediaMTX")
+            self.assertEqual(cam2stream.find_program("mediamtx", "MediaMTX"), tools / ("mediamtx" + exe))
+        self.assertExits("MediaMTX not found", cam2stream.find_program, "mediamtx/none.exe", "MediaMTX")
 
 
 if __name__ == "__main__":

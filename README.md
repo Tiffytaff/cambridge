@@ -1,4 +1,4 @@
-# cambridge
+# cam2stream
 
 Turns cameras that cannot or should not stream all the time (e.g. battery cameras) into
 ordinary RTSP cameras for Blue Iris (other RTSP software should work too, untested). Each
@@ -10,15 +10,15 @@ The picture comes one of two ways, chosen per camera:
 ### FTP: any camera that uploads clips
 
 Many cameras, doorbells and NVRs can upload a video clip via FTP when they detect
-motion. cambridge is the FTP server for them, recognizes the camera by the start of the
+motion. cam2stream is the FTP server for them, recognizes the camera by the start of the
 file name and plays the clip into its stream, converting it (e.g. H.265 to H.264) if
 needed. Nothing here is brand-specific: whatever uploads MP4 files via FTP works. The
 file name has to start with the camera's `match` value from the settings (e.g. `Klingel_`).
 
 ### Stream: Reolink cameras with events
 
-cambridge listens to the events of a Reolink device (person, animal, vehicle, ...) and
-passes on only the kinds you choose. As soon as a battery camera wakes up, cambridge
+cam2stream listens to the events of a Reolink device (person, animal, vehicle, ...) and
+passes on only the kinds you choose. As soon as a battery camera wakes up, cam2stream
 starts buffering its stream, so the picture begins before the camera has decided what it
 saw; if no wanted event follows within `buffer_seconds`, the buffer is dropped. Otherwise
 the stream is passed on until the event is over.
@@ -53,19 +53,19 @@ Folders, tests and releases: [DEVELOPMENT.md](DEVELOPMENT.md).
 ## Usage
 
 ```
-cambridge.py [--terminal] [--config FILE] [--data FOLDER]
+cam2stream.py [--terminal] [--config FILE] [--data FOLDER]
 ```
 
 - `--terminal`: console instead of the icon next to the clock (always outside Windows)
-- `--config`: settings, default `cambridge.toml` next to `cambridge.py`
+- `--config`: settings, default `cam2stream.toml` next to `cam2stream.py`
 - `--data`: folder for everything written (uploads, black pictures, MediaMTX config, log);
-  relative paths in the settings count from here. Default: folder of `cambridge.py`
+  relative paths in the settings count from here. Default: folder of `cam2stream.py`
 
 Passwords are never in the settings, only the name of an environment variable (`password_env`).
 
 ## Security
 
-cambridge is meant for the home network. **Never forward its ports in the router**
+cam2stream is meant for the home network. **Never forward its ports in the router**
 (RTSP 8554, FTP 2121 and 30000-30010): there is nothing in it that is made for the internet.
 
 - **FTP is anonymous by default**, because many cameras can only upload that way. Any
@@ -74,7 +74,7 @@ cambridge is meant for the home network. **Never forward its ports in the router
   is shown as that camera's picture. If the camera supports it, use a login
   (`[ftp] user` and `password_env` in the settings).
 - **FTP is not encrypted**, the login included. Most cameras support nothing else, so
-  cambridge offers plain FTP only.
+  cam2stream offers plain FTP only.
 - **RTSP has no password.** With the default `rtsp_listen = "127.0.0.1"` only the same PC
   can watch; with `"0.0.0.0"` every device in the network can.
 - **Hub and camera passwords** are only read from environment variables and are hidden in
@@ -82,7 +82,7 @@ cambridge is meant for the home network. **Never forward its ports in the router
 
 ## License
 
-cambridge is released under the [MIT License](LICENSE).
+cam2stream is released under the [MIT License](LICENSE).
 
 It uses other programs that are not part of this repository or of the release zips; they
 are fetched on the user's system and keep their own licenses:

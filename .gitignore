@@ -7,7 +7,7 @@ __pycache__/
 dist/
 
 # Settings and passwords of the own system
-cambridge.toml
+cam2stream.toml
 docker/config/
 .env
 

@@ -1,13 +1,13 @@
 # Development
 
 For users: installation is in [win/README.md](win/README.md) and
-[docker/README.md](docker/README.md). This page is for working on cambridge itself.
+[docker/README.md](docker/README.md). This page is for working on cam2stream itself.
 
 ## Folders
 
 | Folder | Contents |
 |---|---|
-| `cambridge/` | The program, once for all environments: `cambridge.py`, `reolink.py` (everything that only works with Reolink cameras), `tray.py` (icon next to the clock, Windows only), `cambridge.example.toml` (all settings explained), `tests/` |
+| `cam2stream/` | The program, once for all environments: `cam2stream.py`, `reolink.py` (everything that only works with Reolink cameras), `tray.py` (icon next to the clock, Windows only), `cam2stream.example.toml` (all settings explained), `tests/` |
 | `win/` | Windows: `setup.bat`, `start.bat`, `get_tools.py`. Instructions in [win/README.md](win/README.md) |
 | `docker/` | Docker: `Dockerfile`, `docker-compose.yml`. Instructions in [docker/README.md](docker/README.md) |
 | `sampleclips/` | Sample clips for testing, not in Git |
@@ -15,20 +15,20 @@ For users: installation is in [win/README.md](win/README.md) and
 ## Tests
 
 ```
-.venv\Scripts\python.exe -m unittest discover -s cambridge\tests -v
+.venv\Scripts\python.exe -m unittest discover -s cam2stream\tests -v
 ```
 
 `test_config.py` needs nothing but Python (under 1 s). `test_bridge.py` starts real ffmpeg
 and MediaMTX (about 20 s): an FTP upload with login and a stream clip with a simulated hub.
 ffmpeg and MediaMTX are looked for in `win\ffmpeg`, `win\mediamtx` or the search path, or
-given with `CAMBRIDGE_FFMPEG` and `CAMBRIDGE_MEDIAMTX`; if they are missing, `test_bridge.py`
+given with `CAM2STREAM_FFMPEG` and `CAM2STREAM_MEDIAMTX`; if they are missing, `test_bridge.py`
 is skipped. The tests use the ports 8591, 2191, 8599 and 30120-30130.
 
 ## Release
 
 On GitHub under Releases → "Draft a new release", create a new tag such as `v1.0` on `main`
 and publish, or `git tag v1.0` and `git push origin v1.0`. GitHub then builds
-(`.github/workflows/release.yml`) `cambridge-win-1.0.zip` and `cambridge-docker-1.0.zip`
+(`.github/workflows/release.yml`) `cam2stream-win-1.0.zip` and `cam2stream-docker-1.0.zip`
 with `make-zip.ps1` and attaches them to the release. The Docker zip contains everything
 needed to build the image (program, Dockerfile, Compose file, templates).
 

@@ -2,24 +2,24 @@
 # Values come from .env (copy of .env.example). Environment variables of the system take
 # precedence over .env.
 services:
-  cambridge:
+  cam2stream:
     build:
       context: ..
       dockerfile: docker/Dockerfile
-    image: cambridge
+    image: cam2stream
     restart: unless-stopped
     init: true                      # reaps ended ffmpeg processes, passes on docker stop
     stop_grace_period: 30s          # time to log out of the hubs
     environment:
       TZ: ${TZ:-Europe/Berlin}
       # address of this host as the cameras see it: FTP passive mode and the log
-      CAMBRIDGE_HOST_ADDRESS: ${CAMBRIDGE_HOST_ADDRESS:?set CAMBRIDGE_HOST_ADDRESS in .env}
-      # passwords: the names used as password_env in cambridge.toml
-      REOLINK_CAM_PWD: ${REOLINK_CAM_PWD:-}   # only for stream cameras; cambridge checks it
+      CAM2STREAM_HOST_ADDRESS: ${CAM2STREAM_HOST_ADDRESS:?set CAM2STREAM_HOST_ADDRESS in .env}
+      # passwords: the names used as password_env in cam2stream.toml
+      REOLINK_CAM_PWD: ${REOLINK_CAM_PWD:-}   # only for stream cameras; cam2stream checks it
       CAM_FTP_PWD: ${CAM_FTP_PWD:-}           # only with [ftp] user / password_env
     volumes:
-      - ./config:/config:ro         # cambridge.toml from the system
-      - cambridge-data:/data        # uploads, black files, generated MediaMTX config, log
+      - ./config:/config:ro         # cam2stream.toml from the system
+      - cam2stream-data:/data       # uploads, black files, generated MediaMTX config, log
     ports:
       - "8554:8554"                 # RTSP for Blue Iris
       - "2121:2121"                 # FTP control (cameras)
@@ -28,4 +28,4 @@ services:
     # network_mode: host
 
 volumes:
-  cambridge-data:
+  cam2stream-data:

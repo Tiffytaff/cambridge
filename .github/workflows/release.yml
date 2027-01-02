@@ -1,5 +1,5 @@
-# Release of tag v<version>: GitHub builds cambridge-win-<version>.zip and
-# cambridge-docker-<version>.zip with make-zip.ps1 and attaches them to the release.
+# Release of tag v<version>: GitHub builds cam2stream-win-<version>.zip and
+# cam2stream-docker-<version>.zip with make-zip.ps1 and attaches them to the release.
 # Two ways to start it:
 #   - on the web: Releases -> Draft a new release -> new tag v1.0 on main -> Publish
 #     (the text written there stays, only the zips are added)
@@ -48,5 +48,5 @@ jobs:
           if ($LASTEXITCODE -eq 0) {
               gh release upload $env:TAG $zips --clobber
           } else {
-              gh release create $env:TAG $zips --title "cambridge $env:TAG" --generate-notes
+              gh release create $env:TAG $zips --title "cam2stream $env:TAG" --generate-notes
           }
